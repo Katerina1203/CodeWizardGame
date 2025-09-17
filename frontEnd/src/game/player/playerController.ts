@@ -17,7 +17,13 @@ export default function playerController(k: KAPLAYCtx) {
     },
   ]);
 
+  // Set up camera to follow the player
+  k.camPos(player.pos);
+
   player.onUpdate(() => {
+    // Update camera to follow player
+    k.camPos(player.pos);
+
     // Don't allow player movement if code editor is open
     const isEditorOpen = store.get(isCodeEditorVisibleAtom);
     if (isEditorOpen) {
