@@ -13,9 +13,10 @@ export default function npcAnimations(k: KAPLAYCtx) {
       "jump": { frames: [4, 6], loop: true },
     },
   });
+  
   k.loadSprite("dragon", "./dragon.png", {
     sliceX: 4,
-    sliceY: 7,
+    sliceY: 4,
     anims: {
       "down-idle": 0,
       "up-idle": 1,

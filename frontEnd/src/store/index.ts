@@ -3,7 +3,8 @@ import { atom, createStore } from "jotai";
 export const store = createStore();
 
 export const isTextBoxVisibleAtom = atom(false);
-export const textBoxContentAtom = atom("");
+export const textBoxContentAtom = atom<string | string[]>("");
+export const currentDialogIndexAtom = atom(0);
 export const isCodeEditorVisibleAtom = atom(false);
 export const codeEditorContentAtom = atom("");
 export const currentQuestAtom = atom<NPC["quest"] | null>(null);
@@ -21,7 +22,7 @@ export type NPC = {
   quest: {
     name: string;
     description: string;
-    dialogText?: string;
+    dialogText?: string | string[];
     assignment: string;
     type: string;
   };
