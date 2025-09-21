@@ -28,8 +28,9 @@ export default function playerController(k: KAPLAYCtx) {
     const isEditorOpen = store.get(isCodeEditorVisibleAtom);
     if (isEditorOpen) {
       // Stop player movement
-      if (player.direction.eq(k.vec2(0, 0)) && !player.getCurAnim()?.name.includes("idle")) {
-        player.play(`${player.getCurAnim()?.name}-idle`);
+      const currentAnim = player.getCurAnim()?.name;
+      if (currentAnim && player.direction.eq(k.vec2(0, 0)) && !currentAnim.includes("idle")) {
+        player.play(`${currentAnim}-idle`);
       }
       return;
     }
@@ -70,11 +71,13 @@ export default function playerController(k: KAPLAYCtx) {
       player.play("down");
     }
 
+    const currentAnimName = player.getCurAnim()?.name;
     if (
       player.direction.eq(k.vec2(0, 0)) &&
-      !player.getCurAnim()?.name.includes("idle")
+      currentAnimName &&
+      !currentAnimName.includes("idle")
     ) {
-      player.play(`${player.getCurAnim()?.name}-idle`);
+      player.play(`${currentAnimName}-idle`);
     }
 
     if (player.direction.x && player.direction.y) {

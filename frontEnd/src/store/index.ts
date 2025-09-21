@@ -8,6 +8,8 @@ export const currentDialogIndexAtom = atom(0);
 export const isCodeEditorVisibleAtom = atom(false);
 export const codeEditorContentAtom = atom("");
 export const currentQuestAtom = atom<NPC["quest"] | null>(null);
+export const backgroundImageUrlAtom = atom<string | null>(null);
+export const isBackgroundLoadedAtom = atom(false);
 
 export type NPC = {
   name: string;

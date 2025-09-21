@@ -1,5 +1,5 @@
 import kaplay from "kaplay";
-import { store, npcsAtom } from "@/store";
+import { store, npcsAtom, backgroundImageUrlAtom, isBackgroundLoadedAtom } from "@/store";
 import playerAnimations from "./player/playerAnimations";
 import playerController from "./player/playerController";
 import npcAnimations from "./nonPlayableCharacters/npcAnimation";
@@ -34,28 +34,52 @@ export const initGame = () => {
     gameCanvas.focus();
   }
 
-  // Seting up the background
-  k.loadSprite("background", "./TilesetFloor.png");
-  k.add([
-    k.sprite('background'),
-    k.pos(0, 0),
-    k.scale(8),
-  ])
-  
-  npcAnimations(k);
-  playerAnimations(k);
-  playerController(k);
+  // Wait for background image to load from backend
+  const waitForBackground = setInterval(() => {
+    const isLoaded = store.get(isBackgroundLoadedAtom);
+    const backgroundUrl = store.get(backgroundImageUrlAtom);
 
-  // Wait for NPCs to be loaded in store, then spawn them
-  const checkAndSpawnNPCs = () => {
-    const npcs = store.get(npcsAtom);
-    if (npcs.length > 0) {
-      spawnNPCs(k);
-    } else {
-      // Retry after a short delay if NPCs aren't loaded yet
-      setTimeout(checkAndSpawnNPCs, 50);
+    if (isLoaded && backgroundUrl) {
+      clearInterval(waitForBackground);
+
+      console.log("Loading background from backend:", backgroundUrl);
+
+      // Load all sprites and wait for them
+      const loadPromises = [
+        k.loadSprite("background", backgroundUrl),
+        npcAnimations(k),
+        playerAnimations(k)
+      ];
+
+      // Wait for all sprites to load
+      Promise.all(loadPromises).then(() => {
+        console.log("All sprites loaded successfully, initializing game...");
+
+        // Add background
+        k.add([
+          k.sprite('background'),
+          k.pos(0, 0),
+          k.scale(8),
+        ]);
+
+        // Create player controller (now animations are guaranteed to be loaded)
+        playerController(k);
+
+        // Wait for NPCs to be loaded in store, then spawn them
+        const checkAndSpawnNPCs = () => {
+          const npcs = store.get(npcsAtom);
+          if (npcs.length > 0) {
+            spawnNPCs(k);
+          } else {
+            // Retry after a short delay if NPCs aren't loaded yet
+            setTimeout(checkAndSpawnNPCs, 50);
+          }
+        };
+
+        checkAndSpawnNPCs();
+      }).catch(err => {
+        console.error("Error loading sprites:", err);
+      });
     }
-  };
-
-  checkAndSpawnNPCs();
+  }, 100);
 };

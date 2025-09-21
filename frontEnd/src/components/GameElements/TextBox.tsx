@@ -1,8 +1,5 @@
-import { mockData } from "@/constants/mockData";
 import {
   isTextBoxVisibleAtom,
-  npcsAtom,
-  store,
   textBoxContentAtom,
   currentDialogIndexAtom,
   isCodeEditorVisibleAtom,
@@ -72,11 +69,6 @@ export const TextBox = () => {
         setCurrentDialogIndex(0);
       }
     };
-  
-    useEffect(() => {
-      // Initialize NPCs data in store
-      store.set(npcsAtom, mockData.npcs);
-    }, []);
   
     useEffect(() => {
       const closeHandler = (e: KeyboardEvent) => {

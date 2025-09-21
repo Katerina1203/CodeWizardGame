@@ -5,6 +5,9 @@ import UI from './UI.tsx'
 import { initGame } from './game/main.ts'
 import { Provider } from 'jotai'
 import { store } from './store/index.ts'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
+const queryClient = new QueryClient()
 
 
 const root = document.getElementById('root')!;
@@ -21,10 +24,15 @@ new ResizeObserver(() => {
 
 createRoot(root).render(
   <StrictMode>
-    <Provider store={store}>
-      <UI />
-    </Provider>
+    <QueryClientProvider client={queryClient}>
+      <Provider store={store}>
+        <UI />
+      </Provider>
+    </QueryClientProvider>
   </StrictMode>
 );
 
-initGame();
+// Initialize game after a short delay to ensure image is loaded
+setTimeout(() => {
+  initGame();
+}, 100);
