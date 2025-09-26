@@ -1,0 +1,30 @@
+import { atom, createStore } from "jotai";
+
+export const store = createStore();
+
+export const isTextBoxVisibleAtom = atom(false);
+export const textBoxContentAtom = atom("");
+export const isCodeEditorVisibleAtom = atom(false);
+export const codeEditorContentAtom = atom("");
+export const currentQuestAtom = atom<NPC["quest"] | null>(null);
+
+export type NPC = {
+  name: string;
+  description: string;
+  location: { x: number; y: number };
+  type: string;
+  sprite: string;
+  dialog: Array<{
+    text: string;
+    options: Array<{ text: string; action: string }>;
+  }>;
+  quest: {
+    name: string;
+    description: string;
+    dialogText?: string;
+    assignment: string;
+    type: string;
+  };
+};
+
+export const npcsAtom = atom<NPC[]>([]);
