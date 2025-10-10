@@ -2,7 +2,18 @@ import type { KAPLAYCtx } from "kaplay";
 import { PLAYER_SPEED, PLAYER_SCALE, DIAGONAL_FACTOR } from "@/constants";
 import { store, isCodeEditorVisibleAtom } from "@/store";
 
-export default function playerController(k: KAPLAYCtx) {
+type Bounds = {
+  playerMinX: number;
+  playerMaxX: number;
+  playerMinY: number;
+  playerMaxY: number;
+  cameraMinX: number;
+  cameraMaxX: number;
+  cameraMinY: number;
+  cameraMaxY: number;
+};
+
+export default function playerController(k: KAPLAYCtx, bounds?: Bounds) {
   const player = k.add([
     k.sprite("hero", { anim: "down-idle" }),
     k.area(),
@@ -21,8 +32,20 @@ export default function playerController(k: KAPLAYCtx) {
   k.camPos(player.pos);
 
   player.onUpdate(() => {
-    // Update camera to follow player
-    k.camPos(player.pos);
+    // Clamp player position to map bounds
+    if (bounds) {
+      player.pos.x = Math.max(bounds.playerMinX, Math.min(bounds.playerMaxX, player.pos.x));
+      player.pos.y = Math.max(bounds.playerMinY, Math.min(bounds.playerMaxY, player.pos.y));
+    }
+
+    // Update camera to follow player with bounds
+    if (bounds) {
+      const camX = Math.max(bounds.cameraMinX, Math.min(bounds.cameraMaxX, player.pos.x));
+      const camY = Math.max(bounds.cameraMinY, Math.min(bounds.cameraMaxY, player.pos.y));
+      k.camPos(camX, camY);
+    } else {
+      k.camPos(player.pos);
+    }
 
     // Don't allow player movement if code editor is open
     const isEditorOpen = store.get(isCodeEditorVisibleAtom);

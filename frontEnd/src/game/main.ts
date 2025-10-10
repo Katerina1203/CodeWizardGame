@@ -56,14 +56,36 @@ export const initGame = () => {
         console.log("All sprites loaded successfully, initializing game...");
 
         // Add background
-        k.add([
+        const background = k.add([
           k.sprite('background'),
           k.pos(0, 0),
           k.scale(8),
         ]);
 
-        // Create player controller (now animations are guaranteed to be loaded)
-        playerController(k);
+        // Calculate map bounds
+        const mapWidth = background.width * 8;
+        const mapHeight = background.height * 8;
+        const viewportWidth = k.width();
+        const viewportHeight = k.height();
+
+        console.log(`Map: ${mapWidth}x${mapHeight}, Viewport: ${viewportWidth}x${viewportHeight}`);
+
+        // Calculate bounds for player and camera
+        const bounds = {
+          // Player bounds (can't go outside map)
+          playerMinX: 0,
+          playerMaxX: mapWidth,
+          playerMinY: 0,
+          playerMaxY: mapHeight,
+          // Camera bounds (viewport stays within map)
+          cameraMinX: viewportWidth / 2,
+          cameraMaxX: mapWidth - viewportWidth / 2,
+          cameraMinY: viewportHeight / 2,
+          cameraMaxY: mapHeight - viewportHeight / 2,
+        };
+
+        // Create player controller with bounds
+        playerController(k, bounds);
 
         // Wait for NPCs to be loaded in store, then spawn them
         const checkAndSpawnNPCs = () => {
