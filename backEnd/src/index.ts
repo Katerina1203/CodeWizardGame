@@ -6,14 +6,16 @@ import { processAllMaps } from './utils/mapGenerator'
 import { auth } from '@/lib/auth'
 const app = new Hono()
 
-app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
-
-// Enable CORS for frontend
+// Enable CORS for frontend - MUST be before routes
 app.use('/*', cors({
-  origin: ['http://localhost:5173', 'http://localhost:5174'], // Allow both common Vite ports
-  allowMethods: ['GET', 'POST', 'PUT', 'DELETE'],
+  origin: ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175'], // Allow common Vite ports
+  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowHeaders: ['Content-Type'],
+  credentials: true, // Allow credentials (cookies) for auth
 }))
+
+// Auth routes - must come after CORS
+app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 // Process all maps when the server starts
 const dataDir = path.join(__dirname, '../data');

@@ -8,9 +8,10 @@ export const auth = betterAuth({
     provider: 'pg',
   }),
   // Allow requests from the frontend development server
-  trustedOrigins: ['http://localhost:5173'],
+  trustedOrigins: ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175'],
   emailAndPassword: {
     enabled: true,
+    minPasswordLength: 6,
   },
   plugins: [
     openAPI()

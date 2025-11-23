@@ -1,6 +1,29 @@
 import { atom, createStore } from "jotai";
+import { z } from "zod";
 
 export const store = createStore();
+
+// Auth schemas (matching Better Auth structure)
+export const userSchema = z.object({
+  id: z.string(),
+  email: z.string().email(),
+  name: z.string().nullable().optional(),
+  emailVerified: z.boolean().optional(),
+  image: z.string().nullable().optional(),
+  createdAt: z.date().or(z.string()),
+  updatedAt: z.date().or(z.string()),
+});
+
+export const sessionSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  expiresAt: z.date().or(z.string()),
+  createdAt: z.date().or(z.string()),
+  updatedAt: z.date().or(z.string()),
+});
+
+export type User = z.infer<typeof userSchema>;
+export type Session = z.infer<typeof sessionSchema>;
 
 export const isTextBoxVisibleAtom = atom(false);
 export const textBoxContentAtom = atom<string | string[]>("");
@@ -31,3 +54,9 @@ export type NPC = {
 };
 
 export const npcsAtom = atom<NPC[]>([]);
+
+// Auth atoms
+export const userAtom = atom<User | null>(null);
+export const sessionAtom = atom<Session | null>(null);
+export const isAuthenticatedAtom = atom((get) => get(userAtom) !== null);
+export const authLoadingAtom = atom(true);
