@@ -8,6 +8,13 @@
       "when": 1768154528738,
       "tag": "0000_perfect_venus",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1768256640000,
+      "tag": "0001_judge_tables",
+      "breakpoints": true
     }
   ]
 }

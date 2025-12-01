@@ -7,6 +7,7 @@ import {
     codeEditorContentAtom,
     currentQuestAtom,
 } from '@/store';
+import { submitQuestCode, type JudgeSubmissionResponse } from '@/lib/judge';
 
 const variants = {
     open: { opacity: 1, x: 0 },
@@ -20,6 +21,9 @@ export const CodeEditor = () => {
     const [codeContent, setCodeContent] = useAtom(codeEditorContentAtom);
     const currentQuest = useAtomValue(currentQuestAtom);
     const [isCloseRequest, setIsCloseRequest] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null);
+    const [submitResult, setSubmitResult] = useState<JudgeSubmissionResponse | null>(null);
 
     console.log('CodeEditor render - visible:', isCodeEditorVisible, 'content:', codeContent, 'quest:', currentQuest);
 
@@ -43,10 +47,31 @@ export const CodeEditor = () => {
         }
     }
 
-    function handleSubmit() {
-        const code = (editorRef.current as any)?.getValue();
-        console.log("Submitted code:", code);
-        // TODO: Add code validation logic here
+    async function handleSubmit() {
+        const code = (editorRef.current as any)?.getValue?.() ?? codeContent;
+        const questId = currentQuest?.name;
+
+        setSubmitError(null);
+        setSubmitResult(null);
+
+        if (!questId) {
+            setSubmitError("No quest selected.");
+            return;
+        }
+        if (!code || !String(code).trim()) {
+            setSubmitError("Please write some code before submitting.");
+            return;
+        }
+
+        try {
+            setIsSubmitting(true);
+            const result = await submitQuestCode({ questId, code: String(code) });
+            setSubmitResult(result);
+        } catch (err) {
+            setSubmitError(err instanceof Error ? err.message : String(err));
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
 
@@ -113,7 +138,7 @@ export const CodeEditor = () => {
                         className="flex-1 text-center py-4 border-r border-white cursor-pointer hover:bg-white/10 transition-colors text-white"
                         onClick={handleSubmit}
                     >
-                        <span className="text-[20px]">Submit</span>
+                        <span className="text-[20px]">{isSubmitting ? "Running..." : "Submit"}</span>
                     </div>
                     <div
                         className="flex-1 text-center py-4 cursor-pointer hover:bg-white/10 transition-colors text-white"
@@ -121,6 +146,52 @@ export const CodeEditor = () => {
                     >
                         <span className="text-[20px]">Close</span>
                     </div>
+                </div>
+
+                {/* Results */}
+                <div className="bg-black text-white px-6 py-4 border-t border-white/20 max-h-[220px] overflow-auto">
+                    {submitError && (
+                        <div className="text-red-300 text-[16px]">
+                            {submitError}
+                        </div>
+                    )}
+
+                    {submitResult && (
+                        <div className="text-[16px]">
+                            <div className="font-bold">
+                                Verdict:{" "}
+                                {submitResult.status === "accepted"
+                                    ? "Accepted"
+                                    : submitResult.status === "wrong_answer"
+                                        ? "Wrong Answer"
+                                        : submitResult.status === "time_limit"
+                                            ? "Time Limit"
+                                            : submitResult.status === "runtime_error"
+                                                ? "Runtime Error"
+                                                : submitResult.status}
+                                {typeof submitResult.runtimeMs === "number" ? ` (${submitResult.runtimeMs}ms)` : ""}
+                            </div>
+
+                            {submitResult.tests?.length > 0 && (
+                                <div className="mt-2">
+                                    {submitResult.tests.map((t) => (
+                                        <div key={t.name} className={t.passed ? "text-green-300" : "text-red-300"}>
+                                            {t.passed ? "PASS" : "FAIL"} - {t.name}
+                                            {!t.passed && t.message ? `: ${t.message}` : ""}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {(submitResult.stdout || submitResult.stderr) && (
+                                <div className="mt-2 text-gray-300">
+                                    {submitResult.truncatedOutput ? "(output truncated)\n" : ""}
+                                    {submitResult.stdout ? `stdout:\n${submitResult.stdout}\n` : ""}
+                                    {submitResult.stderr ? `stderr:\n${submitResult.stderr}\n` : ""}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
             </motion.div>
         )}

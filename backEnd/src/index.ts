@@ -4,6 +4,7 @@ import * as path from 'path'
 import * as fs from 'fs'
 import { processAllMaps } from './utils/mapGenerator'
 import { auth } from '@/lib/auth'
+import { judgeRoutes } from './judge/routes'
 const app = new Hono()
 
 // Enable CORS for frontend - MUST be before routes
@@ -16,6 +17,9 @@ app.use('/*', cors({
 
 // Auth routes - must come after CORS
 app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+// Judge routes (code submission)
+app.route('/api/judge', judgeRoutes);
 
 // Process all maps when the server starts
 const dataDir = path.join(__dirname, '../data');
