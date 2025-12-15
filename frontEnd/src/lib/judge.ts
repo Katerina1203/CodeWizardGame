@@ -1,3 +1,5 @@
+import type { ProgressUpdate } from "@/store";
+
 const BACKEND_URL = "http://localhost:3000";
 
 export type JudgeStatus =
@@ -23,6 +25,7 @@ export type JudgeSubmissionResponse = {
   stdout?: string;
   stderr?: string;
   truncatedOutput?: boolean;
+  progressUpdate?: ProgressUpdate;
 };
 
 export async function submitQuestCode(input: {

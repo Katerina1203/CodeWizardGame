@@ -23,6 +23,18 @@ interface MapData {
   tilesets: Tileset[];
 }
 
+interface MapObject {
+  x: number;
+  y: number;
+  tileId: number;
+}
+
+interface MapGenerationResult {
+  imagePath: string;
+  objectsPath: string;
+  objects: MapObject[];
+}
+
 /**
  * Extract tiles from a tileset image
  */
@@ -59,9 +71,9 @@ async function extractTiles(
 }
 
 /**
- * Build a map image from a JSON map file
+ * Build a map image from a JSON map file and extract object coordinates
  */
-export async function buildMapFromJson(jsonPath: string, outputPath: string): Promise<void> {
+export async function buildMapFromJson(jsonPath: string, outputPath: string): Promise<MapGenerationResult> {
   console.log(`Processing: ${jsonPath}`);
 
   // Load map data
@@ -73,6 +85,7 @@ export async function buildMapFromJson(jsonPath: string, outputPath: string): Pr
   const mapHeight = mapData.height;
 
   console.log(`  Map size: ${mapWidth}x${mapHeight} tiles (${tileWidth}x${tileHeight}px each)`);
+  console.log(`  Total layers: ${mapData.layers.length}`);
 
   // Load all tilesets referenced in the map
   const dataDir = path.dirname(jsonPath);
@@ -116,9 +129,12 @@ export async function buildMapFromJson(jsonPath: string, outputPath: string): Pr
 
   let currentImage = sharp(canvas);
 
-  // Process each layer
-  for (const layer of mapData.layers) {
-    console.log(`  Processing layer: ${layer.name}`);
+  // Process only the first TWO layers for the image
+  const imageLayers = mapData.layers.slice(0, 2);
+  console.log(`  Processing ${imageLayers.length} layers for image`);
+
+  for (const layer of imageLayers) {
+    console.log(`    - Compositing layer: ${layer.name}`);
 
     const compositeImages: any[] = [];
 
@@ -163,19 +179,54 @@ export async function buildMapFromJson(jsonPath: string, outputPath: string): Pr
 
   // Save the final image
   await currentImage.toFile(outputPath);
-  console.log(`  ✓ Saved: ${outputPath}`);
+  console.log(`  ✓ Saved image: ${outputPath}`);
+
+  // Extract coordinates from the THIRD layer (index 2) if it exists
+  const objects: MapObject[] = [];
+
+  if (mapData.layers.length >= 3) {
+    const objectLayer = mapData.layers[2];
+    console.log(`  Extracting objects from layer: ${objectLayer.name}`);
+
+    for (let i = 0; i < objectLayer.data.length; i++) {
+      const tileId = objectLayer.data[i];
+
+      if (tileId === 0) continue; // Empty tile
+
+      const x = i % mapWidth;
+      const y = Math.floor(i / mapWidth);
+
+      objects.push({ x, y, tileId });
+    }
+
+    console.log(`  ✓ Found ${objects.length} objects`);
+  } else {
+    console.log(`  No object layer found (only ${mapData.layers.length} layers)`);
+  }
+
+  // Save objects to JSON file
+  const objectsPath = outputPath.replace('.png', '-objects.json');
+  fs.writeFileSync(objectsPath, JSON.stringify(objects, null, 2), 'utf8');
+  console.log(`  ✓ Saved objects: ${objectsPath}`);
+
+  return {
+    imagePath: outputPath,
+    objectsPath,
+    objects
+  };
 }
 
 /**
  * Process all JSON map files in the data directory
+ * Always regenerates maps on server start (no skip logic)
  */
 export async function processAllMaps(dataDir: string): Promise<void> {
   console.log('=== Map Generator ===');
   console.log(`Scanning directory: ${dataDir}\n`);
 
-  // Get all JSON files in the data directory
+  // Get all JSON files in the data directory (excluding -objects.json files)
   const files = fs.readdirSync(dataDir);
-  const jsonFiles = files.filter(f => f.endsWith('.json'));
+  const jsonFiles = files.filter(f => f.endsWith('.json') && !f.endsWith('-objects.json'));
 
   if (jsonFiles.length === 0) {
     console.log('No JSON map files found.');
@@ -189,18 +240,13 @@ export async function processAllMaps(dataDir: string): Promise<void> {
     const pngFile = jsonFile.replace('.json', '.png');
     const pngPath = path.join(dataDir, pngFile);
 
-    // Check if PNG already exists
-    if (fs.existsSync(pngPath)) {
-      console.log(`⏭️  Skipping ${jsonFile} (${pngFile} already exists)`);
-      continue;
-    }
-
     try {
-      await buildMapFromJson(jsonPath, pngPath);
+      const result = await buildMapFromJson(jsonPath, pngPath);
+      console.log(`✓ ${jsonFile}: ${result.objects.length} objects extracted\n`);
     } catch (error) {
       console.error(`✗ Error processing ${jsonFile}:`, error);
     }
   }
 
-  console.log('\n=== Map generation complete ===\n');
+  console.log('=== Map generation complete ===\n');
 }

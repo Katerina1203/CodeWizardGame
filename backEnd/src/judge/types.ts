@@ -45,7 +45,17 @@ export type JudgeRunResult =
       truncatedOutput?: boolean
     }
 
+export type ProgressUpdate = {
+  questCompleted: boolean
+  xpEarned: number
+  totalXp: number
+  newLevel?: number
+  achievementsUnlocked: string[]
+  isPerfect: boolean
+}
+
 export type JudgeSubmissionResponse = JudgeRunResult & {
   submissionId: string
+  progressUpdate?: ProgressUpdate
 }
 

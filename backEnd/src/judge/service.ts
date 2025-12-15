@@ -8,6 +8,7 @@ import { putSubmission } from './submissionStore'
 import { db } from '@/db/db'
 import { questTests, quests, submissions } from '@/db/schema'
 import { createSemaphore } from './concurrency'
+import { updateProgressAfterSubmission, type ProgressUpdateResult } from '@/progress/service'
 
 const MAX_CODE_BYTES = 50_000
 const MAX_OUTPUT_BYTES = 64_000
@@ -105,14 +106,34 @@ export async function judgeSubmit(
     result,
   })
 
+  // Update user progress if authenticated
+  let progressUpdate: ProgressUpdateResult | null = null
+  if (actorUserId && (result.status === 'accepted' || result.status === 'wrong_answer' || result.status === 'runtime_error' || result.status === 'time_limit')) {
+    try {
+      progressUpdate = await updateProgressAfterSubmission({
+        userId: actorUserId,
+        questId: req.questId,
+        submissionId,
+        status: result.status as 'accepted' | 'wrong_answer' | 'runtime_error' | 'time_limit',
+      })
+    } catch (err) {
+      console.error('[JUDGE] progress update failed', { submissionId, err })
+    }
+  }
+
   console.log('[JUDGE] run_done', {
     submissionId,
     status: result.status,
     runtimeMs: (result as any).runtimeMs,
     totalMs: Date.now() - startedAt,
+    progressUpdate: progressUpdate ? { questCompleted: progressUpdate.questCompleted, xpEarned: progressUpdate.xpEarned } : null,
   })
 
-  return result
+  // Return result with progress update
+  return {
+    ...result,
+    progressUpdate: progressUpdate ?? undefined,
+  }
 }
 
 async function loadQuestDefinition(questId: string): Promise<JudgeQuestDefinition | null> {

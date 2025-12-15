@@ -5,6 +5,8 @@ import * as fs from 'fs'
 import { processAllMaps } from './utils/mapGenerator'
 import { auth } from '@/lib/auth'
 import { judgeRoutes } from './judge/routes'
+import { gameRoutes } from './game/routes'
+import { userRoutes } from './user/routes'
 const app = new Hono()
 
 // Enable CORS for frontend - MUST be before routes
@@ -20,6 +22,13 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 // Judge routes (code submission)
 app.route('/api/judge', judgeRoutes);
+
+// Game routes (NPCs, quests, init)
+app.route('/api/game', gameRoutes);
+
+// User routes (stats, progress, leaderboard, achievements)
+app.route('/api/user', userRoutes);
+app.route('/api', userRoutes); // Also mount at /api for /api/leaderboard and /api/achievements
 
 // Process all maps when the server starts
 const dataDir = path.join(__dirname, '../data');

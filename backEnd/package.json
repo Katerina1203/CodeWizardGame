@@ -8,7 +8,9 @@
     "db:down": "docker compose down",
     "db:studio": "drizzle-kit studio",
     "db:seed": "drizzle-seed",
+    "db:push": "drizzle-kit push",
     "db:seed:judge": "bun run src/db/seedJudge.ts",
+    "db:seed:game": "bun run src/db/seedGame.ts",
     "judge:build": "docker build -t kaplay-code-mage-judge:latest ./judge",
     "api:docs": "open-cli http://localhost:3000/api/auth/reference"
   },

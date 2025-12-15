@@ -35,6 +35,50 @@ export function getQuestDefinitionFixture(questId: string): JudgeQuestDefinition
     }
   }
 
+  if (questId === 'Quest 3') {
+    return {
+      questId,
+      functionName: 'findMax',
+      timeLimitMs: 2000,
+      memoryLimitMb: 256,
+      tests: [
+        { name: 'max_positive', args: [[1, 5, 3, 9, 2]], expected: 9 },
+        { name: 'max_negative', args: [[-5, -2, -10]], expected: -2 },
+        { name: 'max_single', args: [[42]], expected: 42 },
+      ],
+    }
+  }
+
+  if (questId === 'Quest 4') {
+    return {
+      questId,
+      functionName: 'reverseString',
+      timeLimitMs: 2000,
+      memoryLimitMb: 256,
+      tests: [
+        { name: 'reverse_word', args: ['hello'], expected: 'olleh' },
+        { name: 'reverse_sentence', args: ['code mage'], expected: 'egam edoc' },
+        { name: 'reverse_empty', args: [''], expected: '' },
+        { name: 'reverse_single', args: ['a'], expected: 'a' },
+      ],
+    }
+  }
+
+  if (questId === 'Quest 5') {
+    return {
+      questId,
+      functionName: 'fizzBuzz',
+      timeLimitMs: 2000,
+      memoryLimitMb: 256,
+      tests: [
+        { name: 'fizzbuzz_fizz', args: [3], expected: 'Fizz' },
+        { name: 'fizzbuzz_buzz', args: [5], expected: 'Buzz' },
+        { name: 'fizzbuzz_fizzbuzz', args: [15], expected: 'FizzBuzz' },
+        { name: 'fizzbuzz_number', args: [7], expected: '7' },
+      ],
+    }
+  }
+
   return null
 }
 

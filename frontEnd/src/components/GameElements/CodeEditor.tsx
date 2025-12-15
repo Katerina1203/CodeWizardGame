@@ -6,12 +6,20 @@ import {
     isCodeEditorVisibleAtom,
     codeEditorContentAtom,
     currentQuestAtom,
+    store,
+    userStatsAtom,
+    lastProgressUpdateAtom,
+    showLevelCompleteModalAtom,
+    completedLevelInfoAtom,
+    currentLevelAtom,
+    allLevelsAtom,
+    npcsAtom,
 } from '@/store';
 import { submitQuestCode, type JudgeSubmissionResponse } from '@/lib/judge';
 
 const variants = {
-    open: { opacity: 1, x: 0 },
-    closed: { opacity: 0, x: -800 },
+    open: { x: 0 },
+    closed: { x: '-100%' },
 };
 
 export const CodeEditor = () => {
@@ -49,7 +57,8 @@ export const CodeEditor = () => {
 
     async function handleSubmit() {
         const code = (editorRef.current as any)?.getValue?.() ?? codeContent;
-        const questId = currentQuest?.name;
+        // Use questId from the new Quest type
+        const questId = currentQuest?.questId;
 
         setSubmitError(null);
         setSubmitResult(null);
@@ -67,6 +76,71 @@ export const CodeEditor = () => {
             setIsSubmitting(true);
             const result = await submitQuestCode({ questId, code: String(code) });
             setSubmitResult(result);
+
+            // Handle progress update
+            if (result.progressUpdate) {
+                store.set(lastProgressUpdateAtom, result.progressUpdate);
+                
+                // Update user stats
+                const currentStats = store.get(userStatsAtom);
+                if (currentStats) {
+                    store.set(userStatsAtom, {
+                        ...currentStats,
+                        totalXp: result.progressUpdate.totalXp,
+                        level: result.progressUpdate.newLevel ?? currentStats.level,
+                        questsCompleted: result.progressUpdate.questCompleted 
+                            ? currentStats.questsCompleted + 1 
+                            : currentStats.questsCompleted,
+                        perfectSolutions: result.progressUpdate.isPerfect 
+                            ? currentStats.perfectSolutions + 1 
+                            : currentStats.perfectSolutions,
+                    });
+                }
+
+                // Update current level quest progress and NPC quest status
+                if (result.progressUpdate.questCompleted && currentQuest) {
+                    const currentLevel = store.get(currentLevelAtom);
+                    if (currentLevel) {
+                        store.set(currentLevelAtom, {
+                            ...currentLevel,
+                            questsCompleted: currentLevel.questsCompleted + 1,
+                        });
+                    }
+                    
+                    // Update the quest status in the NPC's quest list
+                    const npcs = store.get(npcsAtom);
+                    const updatedNpcs = npcs.map(npc => ({
+                        ...npc,
+                        quests: npc.quests.map(q => 
+                            q.questId === currentQuest.questId 
+                                ? { ...q, status: 'completed' as const }
+                                : q
+                        ),
+                    }));
+                    store.set(npcsAtom, updatedNpcs);
+                }
+
+                // Handle level completion - show modal after a short delay
+                if (result.progressUpdate.levelCompleted) {
+                    const currentLevel = store.get(currentLevelAtom);
+                    const allLevels = store.get(allLevelsAtom);
+                    
+                    // Find next level
+                    const nextLevel = allLevels.find(l => l.order === (currentLevel?.order ?? 0) + 1);
+                    
+                    // Set level completion info
+                    store.set(completedLevelInfoAtom, {
+                        levelName: currentLevel?.name ?? 'Level',
+                        xpBonus: result.progressUpdate.levelXpBonus ?? 0,
+                        nextLevelId: nextLevel?.id,
+                    });
+                    
+                    // Show level complete modal after a delay to let user see the results
+                    setTimeout(() => {
+                        store.set(showLevelCompleteModalAtom, true);
+                    }, 1500);
+                }
+            }
         } catch (err) {
             setSubmitError(err instanceof Error ? err.message : String(err));
         } finally {
@@ -99,21 +173,21 @@ export const CodeEditor = () => {
         {isCodeEditorVisible && (
             <motion.div
                 ref={containerRef}
-                className="absolute top-[60px] left-[60px] w-[800px] h-[900px] bg-[#1e1e1e] rounded-[12px] overflow-hidden font-['gameboy'] flex flex-col shadow-2xl pointer-events-auto"
-                initial={{ opacity: 0, x: -800 }}
+                className="fixed top-0 left-0 w-[50vw] h-[100%] bg-[#1e1e1e] overflow-hidden font-['gameboy'] flex flex-col shadow-2xl pointer-events-auto z-50"
+                initial={{ x: '-100%' }}
                 animate={isCloseRequest ? "closed" : "open"}
                 variants={variants}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: 0.4, ease: 'easeInOut' }}
                 onAnimationComplete={handleAnimationComplete}
             >
                 {/* Header */}
-                <div className="bg-black text-white px-6 py-4 border-b-2 border-white">
+                <div className="bg-black text-white px-6 py-4 border-b-2 border-white flex-shrink-0">
                     <h2 className="text-[24px] font-bold">{currentQuest?.name || "Quest"}</h2>
                     <p className="text-[16px] mt-2 text-gray-300">{currentQuest?.description || ""}</p>
                 </div>
 
                 {/* Editor */}
-                <div className="flex-1 overflow-hidden">
+                <div className="flex-1 min-h-0 overflow-hidden">
                     <Editor
                         height="100%"
                         defaultLanguage="javascript"
@@ -133,7 +207,7 @@ export const CodeEditor = () => {
                 </div>
 
                 {/* Footer with buttons */}
-                <div className="border-t-2 border-white flex bg-black">
+                <div className="border-t-2 border-white flex bg-black flex-shrink-0">
                     <div
                         className="flex-1 text-center py-4 border-r border-white cursor-pointer hover:bg-white/10 transition-colors text-white"
                         onClick={handleSubmit}
@@ -148,8 +222,9 @@ export const CodeEditor = () => {
                     </div>
                 </div>
 
-                {/* Results */}
-                <div className="bg-black text-white px-6 py-4 border-t border-white/20 max-h-[220px] overflow-auto">
+                {/* Results - Only show when there's data */}
+                {(submitError || submitResult) && (
+                    <div className="bg-black text-white px-6 py-4 border-t border-white/20 max-h-[35vh] overflow-auto flex-shrink-0">
                     {submitError && (
                         <div className="text-red-300 text-[16px]">
                             {submitError}
@@ -160,17 +235,55 @@ export const CodeEditor = () => {
                         <div className="text-[16px]">
                             <div className="font-bold">
                                 Verdict:{" "}
-                                {submitResult.status === "accepted"
-                                    ? "Accepted"
-                                    : submitResult.status === "wrong_answer"
-                                        ? "Wrong Answer"
-                                        : submitResult.status === "time_limit"
-                                            ? "Time Limit"
-                                            : submitResult.status === "runtime_error"
-                                                ? "Runtime Error"
-                                                : submitResult.status}
+                                <span className={submitResult.status === "accepted" ? "text-green-400" : "text-red-400"}>
+                                    {submitResult.status === "accepted"
+                                        ? "Accepted"
+                                        : submitResult.status === "wrong_answer"
+                                            ? "Wrong Answer"
+                                            : submitResult.status === "time_limit"
+                                                ? "Time Limit"
+                                                : submitResult.status === "runtime_error"
+                                                    ? "Runtime Error"
+                                                    : submitResult.status}
+                                </span>
                                 {typeof submitResult.runtimeMs === "number" ? ` (${submitResult.runtimeMs}ms)` : ""}
                             </div>
+
+                            {/* Progress Update */}
+                            {submitResult.progressUpdate && (
+                                <div className="mt-2 p-2 bg-green-900/30 border border-green-500/50 rounded">
+                                    {submitResult.progressUpdate.questCompleted && (
+                                        <div className="text-green-300 font-bold">Quest Completed!</div>
+                                    )}
+                                    <div className="text-yellow-300">
+                                        +{submitResult.progressUpdate.xpEarned} XP
+                                        {submitResult.progressUpdate.isPerfect && " (Perfect!)"}
+                                        {submitResult.progressUpdate.levelXpBonus && submitResult.progressUpdate.levelXpBonus > 0 && (
+                                            <span className="text-orange-300"> (+{submitResult.progressUpdate.levelXpBonus} Level Bonus!)</span>
+                                        )}
+                                    </div>
+                                    {submitResult.progressUpdate.newLevel && (
+                                        <div className="text-blue-300 font-bold">
+                                            Level Up! Now Level {submitResult.progressUpdate.newLevel}
+                                        </div>
+                                    )}
+                                    {submitResult.progressUpdate.levelCompleted && (
+                                        <div className="text-orange-300 font-bold mt-1">
+                                            🎉 Level Completed!
+                                        </div>
+                                    )}
+                                    {submitResult.progressUpdate.nextLevelUnlocked && (
+                                        <div className="text-cyan-300">
+                                            🔓 New Level Unlocked!
+                                        </div>
+                                    )}
+                                    {submitResult.progressUpdate.achievementsUnlocked.length > 0 && (
+                                        <div className="text-purple-300">
+                                            Achievements: {submitResult.progressUpdate.achievementsUnlocked.join(", ")}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                             {submitResult.tests?.length > 0 && (
                                 <div className="mt-2">
@@ -192,7 +305,8 @@ export const CodeEditor = () => {
                             )}
                         </div>
                     )}
-                </div>
+                    </div>
+                )}
             </motion.div>
         )}
         </>

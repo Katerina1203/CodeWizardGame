@@ -25,16 +25,37 @@ export const sessionSchema = z.object({
 export type User = z.infer<typeof userSchema>;
 export type Session = z.infer<typeof sessionSchema>;
 
-export const isTextBoxVisibleAtom = atom(false);
-export const textBoxContentAtom = atom<string | string[]>("");
-export const currentDialogIndexAtom = atom(0);
-export const isCodeEditorVisibleAtom = atom(false);
-export const codeEditorContentAtom = atom("");
-export const currentQuestAtom = atom<NPC["quest"] | null>(null);
-export const backgroundImageUrlAtom = atom<string | null>(null);
-export const isBackgroundLoadedAtom = atom(false);
+// ==================== Game Types ====================
 
+// Quest type from API
+export type Quest = {
+  questId: string;
+  name: string;
+  description: string;
+  dialogText?: string | string[];
+  starterCode?: string;
+  xpReward: number;
+  difficulty: string;
+  status: "locked" | "available" | "in_progress" | "completed";
+  attempts: number;
+};
+
+// NPC type from API (level-based structure)
 export type NPC = {
+  id: string;
+  name: string;
+  sprite: string;
+  description?: string;
+  location: { x: number; y: number };
+  dialog?: Array<{
+    text: string;
+    options: Array<{ text: string; action: string }>;
+  }>;
+  quests: Quest[];
+};
+
+// Legacy NPC type for backward compatibility with game engine
+export type LegacyNPC = {
   name: string;
   description: string;
   location: { x: number; y: number };
@@ -53,9 +74,144 @@ export type NPC = {
   };
 };
 
+// User stats type
+export type UserStats = {
+  totalXp: number;
+  level: number;
+  questsCompleted: number;
+  perfectSolutions: number;
+  currentStreak: number;
+  longestStreak: number;
+  lastActiveAt?: string | null;
+};
+
+// Achievement type
+export type Achievement = {
+  id: string;
+  name: string;
+  description: string;
+  icon?: string;
+  xpReward: number;
+  unlocked: boolean;
+  unlockedAt?: string | null;
+};
+
+// Leaderboard entry type
+export type LeaderboardEntry = {
+  rank: number;
+  userId: string;
+  name: string;
+  totalXp: number;
+  level: number;
+  questsCompleted: number;
+};
+
+// Progress update from judge
+export type ProgressUpdate = {
+  questCompleted: boolean;
+  xpEarned: number;
+  totalXp: number;
+  newLevel?: number;
+  achievementsUnlocked: string[];
+  isPerfect: boolean;
+  levelCompleted?: boolean;
+  nextLevelUnlocked?: boolean;
+  levelXpBonus?: number;
+};
+
+// Level type from API
+export type Level = {
+  id: string;
+  name: string;
+  mapId: string;
+  order: number;
+  description?: string;
+  xpReward?: number;
+  status: "locked" | "unlocked" | "in_progress" | "completed";
+  questsCompleted: number;
+  totalQuests: number;
+};
+
+// Level progress summary
+export type LevelProgress = {
+  currentLevelOrder: number;
+  totalLevels: number;
+  levels: Level[];
+};
+
+// ==================== Game State Atoms ====================
+
+export const isTextBoxVisibleAtom = atom(false);
+export const textBoxContentAtom = atom<string | string[]>("");
+export const currentDialogIndexAtom = atom(0);
+export const isCodeEditorVisibleAtom = atom(false);
+export const codeEditorContentAtom = atom("");
+export const currentQuestAtom = atom<Quest | null>(null);
+export const backgroundImageUrlAtom = atom<string | null>(null);
+export const isBackgroundLoadedAtom = atom(false);
+
+// NPCs from API
 export const npcsAtom = atom<NPC[]>([]);
 
-// Auth atoms
+// Legacy NPCs for game engine (converted from API NPCs)
+export const legacyNpcsAtom = atom<LegacyNPC[]>((get) => {
+  const npcs = get(npcsAtom);
+  return npcs.flatMap((npc) =>
+    npc.quests.map((quest) => ({
+      name: npc.name,
+      description: npc.description ?? "",
+      location: npc.location,
+      type: "npc",
+      sprite: npc.sprite,
+      dialog: npc.dialog ?? [],
+      quest: {
+        name: quest.questId,
+        description: quest.description,
+        dialogText: quest.dialogText,
+        assignment: quest.starterCode ?? "",
+        type: "quest",
+      },
+    }))
+  );
+});
+
+// User stats atom
+export const userStatsAtom = atom<UserStats | null>(null);
+
+// Quest progress map (questId -> progress)
+export const questProgressAtom = atom<Map<string, { status: string; attempts: number; xpEarned: number }>>(
+  new Map()
+);
+
+// Achievements
+export const achievementsAtom = atom<Achievement[]>([]);
+
+// Leaderboard
+export const leaderboardAtom = atom<LeaderboardEntry[]>([]);
+
+// Game loading state
+export const gameLoadingAtom = atom(true);
+
+// Last progress update (for showing notifications)
+export const lastProgressUpdateAtom = atom<ProgressUpdate | null>(null);
+
+// Level completion modal
+export const showLevelCompleteModalAtom = atom(false);
+export const completedLevelInfoAtom = atom<{ levelName: string; xpBonus: number; nextLevelId?: string } | null>(null);
+
+// ==================== Level Atoms ====================
+
+// Current level being played
+export const currentLevelAtom = atom<Level | null>(null);
+
+// All levels with progress
+export const allLevelsAtom = atom<Level[]>([]);
+
+// Level progress summary
+export const levelProgressAtom = atom<LevelProgress | null>(null);
+
+// ==================== Auth Atoms ====================
+
 export const userAtom = atom<User | null>(null);
 export const sessionAtom = atom<Session | null>(null);
 export const isAuthenticatedAtom = atom((get) => get(userAtom) !== null);

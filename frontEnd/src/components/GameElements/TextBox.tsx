@@ -47,8 +47,8 @@ export const TextBox = () => {
       } else {
         // Last page - open code editor
         if (currentQuest) {
-          console.log('Setting code editor content:', currentQuest.assignment);
-          setCodeEditorContent(currentQuest.assignment);
+          console.log('Setting code editor content:', currentQuest.starterCode);
+          setCodeEditorContent(currentQuest.starterCode || '');
           setIsCodeEditorVisible(true);
         }
         setIsCloseRequest(true);

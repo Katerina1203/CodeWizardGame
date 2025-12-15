@@ -1,4 +1,4 @@
-import { db } from '@/db/db'
+import { db, pool } from '@/db/db'
 import { questTests, quests } from '@/db/schema'
 
 async function main() {
@@ -60,9 +60,13 @@ async function main() {
   console.log('Seeded judge quests/tests.')
 }
 
-main().catch((err) => {
-  // eslint-disable-next-line no-console
-  console.error(err)
-  process.exitCode = 1
-})
+main()
+  .catch((err) => {
+    // eslint-disable-next-line no-console
+    console.error(err)
+    process.exitCode = 1
+  })
+  .finally(() => {
+    pool.end()
+  })
 
