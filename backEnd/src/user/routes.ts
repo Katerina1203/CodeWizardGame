@@ -152,3 +152,78 @@ userRoutes.get('/achievements', async (c) => {
 
   return c.json({ achievements: achievementsWithStatus })
 })
+
+/**
+ * GET /api/user/profile
+ * Returns current user's profile including isAdmin and character
+ */
+userRoutes.get('/profile', async (c) => {
+  const session = await auth.api.getSession({ headers: c.req.raw.headers })
+  if (!session?.user?.id) {
+    return c.json({ error: { code: 'unauthorized', message: 'Not logged in' } }, 401)
+  }
+
+  const [userData] = await db
+    .select({ 
+      character: user.character,
+      isAdmin: user.isAdmin,
+    })
+    .from(user)
+    .where(eq(user.id, session.user.id))
+
+  return c.json({ 
+    character: userData?.character ?? 'hero',
+    isAdmin: userData?.isAdmin ?? false,
+  })
+})
+
+/**
+ * GET /api/user/character
+ * Returns current user's selected character
+ */
+userRoutes.get('/character', async (c) => {
+  const session = await auth.api.getSession({ headers: c.req.raw.headers })
+  if (!session?.user?.id) {
+    return c.json({ error: { code: 'unauthorized', message: 'Not logged in' } }, 401)
+  }
+
+  const [userData] = await db
+    .select({ character: user.character })
+    .from(user)
+    .where(eq(user.id, session.user.id))
+
+  return c.json({ character: userData?.character ?? 'hero' })
+})
+
+/**
+ * PUT /api/user/character
+ * Update user's selected character
+ */
+userRoutes.put('/character', async (c) => {
+  const session = await auth.api.getSession({ headers: c.req.raw.headers })
+  if (!session?.user?.id) {
+    return c.json({ error: { code: 'unauthorized', message: 'Not logged in' } }, 401)
+  }
+
+  const body = await c.req.json()
+  const { character } = body
+
+  // Validate character value
+  const validCharacters = ['hero', 'princess']
+  if (!character || !validCharacters.includes(character)) {
+    return c.json({ 
+      error: { 
+        code: 'invalid_character', 
+        message: `Invalid character. Must be one of: ${validCharacters.join(', ')}` 
+      } 
+    }, 400)
+  }
+
+  // Update user's character
+  await db
+    .update(user)
+    .set({ character })
+    .where(eq(user.id, session.user.id))
+
+  return c.json({ character, message: 'Character updated successfully' })
+})

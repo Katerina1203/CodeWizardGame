@@ -1,6 +1,6 @@
 {
-  "id": "4910faa0-bd03-4e5a-82ee-e58870703e0e",
-  "prevId": "f5152011-f55d-4cf0-95ac-dc70439a487f",
+  "id": "8daba683-3ed7-4de7-bfb3-f4b0e2fbe56c",
+  "prevId": "aff212a8-c1dc-4c99-993b-4fdec2e4e1f7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -177,6 +177,115 @@
       },
       "indexes": {},
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cinematics": {
+      "name": "cinematics",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "trigger_type": {
+          "name": "trigger_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'manual'"
+        },
+        "trigger_level_id": {
+          "name": "trigger_level_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "script_json": {
+          "name": "script_json",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "display_order": {
+          "name": "display_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cinematics_trigger_type_idx": {
+          "name": "cinematics_trigger_type_idx",
+          "columns": [
+            {
+              "expression": "trigger_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cinematics_trigger_level_idx": {
+          "name": "cinematics_trigger_level_idx",
+          "columns": [
+            {
+              "expression": "trigger_level_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cinematics_trigger_level_id_levels_id_fk": {
+          "name": "cinematics_trigger_level_id_levels_id_fk",
+          "tableFrom": "cinematics",
+          "tableTo": "levels",
+          "columnsFrom": [
+            "trigger_level_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -1154,6 +1263,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "character": {
+          "name": "character",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'hero'"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
@@ -1267,6 +1383,102 @@
           "tableTo": "achievements",
           "columnsFrom": [
             "achievement_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.user_cinematics": {
+      "name": "user_cinematics",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cinematic_id": {
+          "name": "cinematic_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "watched_at": {
+          "name": "watched_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "user_cinematics_user_idx": {
+          "name": "user_cinematics_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "user_cinematics_cinematic_idx": {
+          "name": "user_cinematics_cinematic_idx",
+          "columns": [
+            {
+              "expression": "cinematic_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "user_cinematics_user_id_user_id_fk": {
+          "name": "user_cinematics_user_id_user_id_fk",
+          "tableFrom": "user_cinematics",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "user_cinematics_cinematic_id_cinematics_id_fk": {
+          "name": "user_cinematics_cinematic_id_cinematics_id_fk",
+          "tableFrom": "user_cinematics",
+          "tableTo": "cinematics",
+          "columnsFrom": [
+            "cinematic_id"
           ],
           "columnsTo": [
             "id"

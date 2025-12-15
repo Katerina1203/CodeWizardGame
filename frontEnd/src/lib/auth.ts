@@ -1,4 +1,5 @@
-import { store, userAtom, sessionAtom, authLoadingAtom, userSchema } from "@/store";
+import { store, userAtom, sessionAtom, authLoadingAtom, userSchema, selectedCharacterAtom } from "@/store";
+import { fetchUserProfile } from "@/lib/api";
 
 const BACKEND_URL = "http://localhost:3000";
 
@@ -30,9 +31,22 @@ export async function checkSession() {
       const data = await response.json();
 
       if (data.user) {
-        const validatedUser = userSchema.parse(data.user);
-        store.set(userAtom, validatedUser);
-        store.set(sessionAtom, data.session);
+        // Fetch profile to get isAdmin and character
+        try {
+          const profile = await fetchUserProfile();
+          // Merge isAdmin into user data before validation
+          const userWithAdmin = { ...data.user, isAdmin: profile.isAdmin };
+          const validatedUser = userSchema.parse(userWithAdmin);
+          store.set(userAtom, validatedUser);
+          store.set(sessionAtom, data.session);
+          store.set(selectedCharacterAtom, profile.character);
+        } catch (profileError) {
+          console.warn("Failed to fetch user profile:", profileError);
+          // Fallback: set user without isAdmin
+          const validatedUser = userSchema.parse(data.user);
+          store.set(userAtom, validatedUser);
+          store.set(sessionAtom, data.session);
+        }
       }
     }
   } catch (error) {
@@ -62,9 +76,22 @@ export async function login(credentials: LoginCredentials) {
     const data = await response.json();
 
     if (data.user) {
-      const validatedUser = userSchema.parse(data.user);
-      store.set(userAtom, validatedUser);
-      store.set(sessionAtom, data.session);
+      // Fetch profile to get isAdmin and character
+      try {
+        const profile = await fetchUserProfile();
+        // Merge isAdmin into user data before validation
+        const userWithAdmin = { ...data.user, isAdmin: profile.isAdmin };
+        const validatedUser = userSchema.parse(userWithAdmin);
+        store.set(userAtom, validatedUser);
+        store.set(sessionAtom, data.session);
+        store.set(selectedCharacterAtom, profile.character);
+      } catch (profileError) {
+        console.warn("Failed to fetch user profile:", profileError);
+        // Fallback: set user without isAdmin
+        const validatedUser = userSchema.parse(data.user);
+        store.set(userAtom, validatedUser);
+        store.set(sessionAtom, data.session);
+      }
     }
 
     return data;

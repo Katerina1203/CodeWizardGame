@@ -3,6 +3,10 @@ import { z } from "zod";
 
 export const store = createStore();
 
+// Available character types
+export type CharacterType = "hero" | "princess";
+export const AVAILABLE_CHARACTERS: CharacterType[] = ["hero", "princess"];
+
 // Auth schemas (matching Better Auth structure)
 export const userSchema = z.object({
   id: z.string(),
@@ -10,6 +14,8 @@ export const userSchema = z.object({
   name: z.string().nullable().optional(),
   emailVerified: z.boolean().optional(),
   image: z.string().nullable().optional(),
+  character: z.enum(["hero", "princess"]).optional().default("hero"),
+  isAdmin: z.boolean().optional().default(false),
   createdAt: z.date().or(z.string()),
   updatedAt: z.date().or(z.string()),
 });
@@ -215,4 +221,61 @@ export const levelProgressAtom = atom<LevelProgress | null>(null);
 export const userAtom = atom<User | null>(null);
 export const sessionAtom = atom<Session | null>(null);
 export const isAuthenticatedAtom = atom((get) => get(userAtom) !== null);
+export const isAdminAtom = atom((get) => get(userAtom)?.isAdmin === true);
 export const authLoadingAtom = atom(true);
+
+// ==================== Character Selection Atom ====================
+
+// Selected character for the game (defaults to hero, syncs with user preference)
+export const selectedCharacterAtom = atom<CharacterType>("hero");
+
+// ==================== Cinematic Types and Atoms ====================
+
+// Dialogue frame in a cinematic script
+export type DialogueFrame = {
+  speaker: string;
+  emotion: string;
+  position: "left" | "right";
+  text: string;
+  flip?: boolean;
+};
+
+// Cinematic metadata (for listing)
+export type CinematicMeta = {
+  id: string;
+  name: string;
+  description?: string;
+  triggerType: "first_login" | "level_enter" | "manual";
+  watched: boolean;
+  displayOrder: number;
+};
+
+// Full cinematic with script
+export type Cinematic = {
+  id: string;
+  name: string;
+  description?: string;
+  triggerType: "first_login" | "level_enter" | "manual";
+  triggerLevelId?: string | null;
+  script: DialogueFrame[];
+};
+
+// Pending cinematic (for auto-trigger)
+export type PendingCinematic = {
+  id: string;
+  name: string;
+  triggerType: "first_login" | "level_enter";
+  triggerLevelId?: string | null;
+};
+
+// Active cinematic being played
+export const activeCinematicAtom = atom<Cinematic | null>(null);
+
+// Queue of pending cinematics to show
+export const cinematicQueueAtom = atom<PendingCinematic[]>([]);
+
+// Whether a cinematic is currently playing
+export const isCinematicPlayingAtom = atom((get) => get(activeCinematicAtom) !== null);
+
+// Current frame index in active cinematic
+export const cinematicFrameIndexAtom = atom(0);

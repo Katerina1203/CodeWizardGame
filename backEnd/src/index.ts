@@ -6,6 +6,8 @@ import { auth } from '@/lib/auth'
 import { judgeRoutes } from './judge/routes'
 import { gameRoutes } from './game/routes'
 import { userRoutes } from './user/routes'
+import { cinematicRoutes } from './cinematics/routes'
+import { adminRoutes } from './admin/routes'
 const app = new Hono()
 
 // Enable CORS for frontend - MUST be before routes
@@ -28,6 +30,12 @@ app.route('/api/game', gameRoutes);
 // User routes (stats, progress, leaderboard, achievements)
 app.route('/api/user', userRoutes);
 app.route('/api', userRoutes); // Also mount at /api for /api/leaderboard and /api/achievements
+
+// Cinematic routes (story dialogues, intro)
+app.route('/api/cinematics', cinematicRoutes);
+
+// Admin routes (CRUD for all game entities)
+app.route('/api/admin', adminRoutes);
 
 console.log('Server ready!\n');
 

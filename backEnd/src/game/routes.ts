@@ -12,6 +12,7 @@ import {
   getLevelWithNpcs,
   initializeUserLevelProgress,
   getCurrentLevel,
+  setCurrentLevel,
 } from '@/progress/service'
 
 export const gameRoutes = new Hono()
@@ -220,6 +221,9 @@ gameRoutes.post('/levels/:id/enter', async (c) => {
   if (levelData.status === 'locked') {
     return c.json({ error: { code: 'locked', message: 'Level is locked' } }, 403)
   }
+
+  // Save this as the user's current level (persists across sessions)
+  await setCurrentLevel(userId, levelId)
 
   // Get NPC base info
   const npcIds = levelData.npcs.map((n) => n.npcId)

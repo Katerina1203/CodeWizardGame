@@ -1,6 +1,6 @@
 import type { KAPLAYCtx } from "kaplay";
 import type { TiledMapData } from "@/game/utils/tiledParser";
-import type { NPC } from "@/store";
+import type { NPC, CharacterType } from "@/store";
 import { parseTilesets } from "@/game/utils/tiledParser";
 import { renderLayer } from "./tileRenderer";
 import playerController from "@/game/player/playerController";
@@ -10,11 +10,12 @@ import { store, npcsAtom } from "@/store";
 export interface LevelSceneParams {
   mapData: TiledMapData;
   npcs: NPC[];
+  character?: CharacterType;
 }
 
 export function createLevelScene(k: KAPLAYCtx, sceneName: string) {
   k.scene(sceneName, (params: LevelSceneParams) => {
-    const { mapData, npcs } = params;
+    const { mapData, npcs, character = "hero" } = params;
 
     console.log(`Loading scene: ${sceneName}`, mapData);
 
@@ -72,7 +73,7 @@ export function createLevelScene(k: KAPLAYCtx, sceneName: string) {
     };
 
     // Create player and spawn NPCs
-    playerController(k, bounds);
+    playerController(k, { bounds, character });
     spawnNPCs(k);
 
     console.log(`Scene ${sceneName} loaded successfully`);

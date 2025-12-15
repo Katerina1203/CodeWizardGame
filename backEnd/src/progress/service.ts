@@ -12,6 +12,7 @@ import {
   levelNpcs,
   levelNpcQuests,
   userLevelProgress,
+  user,
 } from '@/db/schema'
 
 // XP required for each level
@@ -819,7 +820,7 @@ export async function updateLevelProgressAfterQuest(userId: string, questId: str
 }
 
 /**
- * Get current level for a user (first incomplete or last completed)
+ * Get current level for a user (uses stored selection, or falls back to highest unlocked)
  */
 export async function getCurrentLevel(userId: string | null) {
   // Get first level as default
@@ -829,7 +830,39 @@ export async function getCurrentLevel(userId: string | null) {
     return firstLevel[0] ?? null
   }
 
-  // Find highest unlocked, incomplete level
+  // Check if user has a stored current level selection
+  const [userData] = await db
+    .select({ currentLevelId: user.currentLevelId })
+    .from(user)
+    .where(eq(user.id, userId))
+    .limit(1)
+
+  if (userData?.currentLevelId) {
+    // Verify the level exists and is unlocked for this user
+    const [storedLevel] = await db
+      .select()
+      .from(levels)
+      .where(eq(levels.id, userData.currentLevelId))
+      .limit(1)
+
+    if (storedLevel) {
+      // Check if user has this level unlocked
+      const [progress] = await db
+        .select({ status: userLevelProgress.status })
+        .from(userLevelProgress)
+        .where(and(
+          eq(userLevelProgress.userId, userId),
+          eq(userLevelProgress.levelId, userData.currentLevelId)
+        ))
+        .limit(1)
+
+      if (progress && progress.status !== 'locked') {
+        return storedLevel
+      }
+    }
+  }
+
+  // Fallback: Find highest unlocked, incomplete level
   const unlockedLevels = await db
     .select({
       levelId: userLevelProgress.levelId,
@@ -852,4 +885,35 @@ export async function getCurrentLevel(userId: string | null) {
   }
 
   return firstLevel[0]
+}
+
+/**
+ * Set the user's current level selection (persists across sessions)
+ */
+export async function setCurrentLevel(userId: string, levelId: string): Promise<boolean> {
+  // Verify level exists
+  const [level] = await db.select().from(levels).where(eq(levels.id, levelId)).limit(1)
+  if (!level) return false
+
+  // Verify user has access to this level
+  const [progress] = await db
+    .select({ status: userLevelProgress.status })
+    .from(userLevelProgress)
+    .where(and(
+      eq(userLevelProgress.userId, userId),
+      eq(userLevelProgress.levelId, levelId)
+    ))
+    .limit(1)
+
+  if (!progress || progress.status === 'locked') {
+    return false
+  }
+
+  // Update user's current level
+  await db
+    .update(user)
+    .set({ currentLevelId: levelId })
+    .where(eq(user.id, userId))
+
+  return true
 }

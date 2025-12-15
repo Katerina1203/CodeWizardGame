@@ -20,6 +20,15 @@ async function main() {
   if (existingUser.length > 0) {
     console.log('Admin user already exists. Updating...')
 
+    // Update user to ensure isAdmin is set
+    await db
+      .update(user)
+      .set({
+        isAdmin: true,
+        updatedAt: new Date(),
+      })
+      .where(eq(user.id, existingUser[0].id))
+
     // Update password hash
     const hashedPassword = await hashPassword(adminPassword)
     await db
@@ -79,6 +88,7 @@ async function main() {
     name: 'Admin',
     email: adminEmail,
     emailVerified: true,
+    isAdmin: true,
     createdAt: new Date(),
     updatedAt: new Date(),
   })

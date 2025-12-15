@@ -1,5 +1,5 @@
 import { db, pool } from '@/db/db'
-import { skillCategories, quests, questTests, npcs, achievements, levels, levelNpcs, levelNpcQuests } from '@/db/schema'
+import { skillCategories, quests, questTests, npcs, achievements, levels, levelNpcs, levelNpcQuests, cinematics } from '@/db/schema'
 
 async function main() {
   console.log('Seeding skill categories...')
@@ -727,6 +727,125 @@ function flatten(arr) {
         icon: '🧙',
         xpReward: 250,
         criteriaJson: { type: 'level', count: 10 },
+      },
+    ])
+    .onConflictDoNothing()
+
+  console.log('Seeding cinematics...')
+
+  // Seed cinematics (story dialogues, introduction)
+  await db
+    .insert(cinematics)
+    .values([
+      {
+        id: 'intro',
+        name: 'Welcome to Code Mage',
+        description: 'Introduction to the world of Code Mage and basic programming concepts',
+        triggerType: 'first_login',
+        triggerLevelId: null,
+        displayOrder: 1,
+        scriptJson: [
+          {
+            speaker: 'princess',
+            emotion: 'hello',
+            position: 'left',
+            text: 'Welcome, young mage! I am Princess Ada, guardian of the Code Realm.',
+          },
+          {
+            speaker: 'princess',
+            emotion: 'happy',
+            position: 'left',
+            text: 'In this world, we solve problems with the power of code!',
+          },
+          {
+            speaker: 'princess',
+            emotion: 'help',
+            position: 'left',
+            text: 'Let me teach you the basics before you begin your adventure...',
+          },
+          {
+            speaker: 'princess',
+            emotion: 'happy',
+            position: 'left',
+            text: 'A VARIABLE is like a magical box that stores a value.',
+          },
+          {
+            speaker: 'princess',
+            emotion: 'happy',
+            position: 'left',
+            text: 'For example: let health = 100; creates a box named "health" with the value 100 inside.',
+          },
+          {
+            speaker: 'princess',
+            emotion: 'hello',
+            position: 'left',
+            text: 'A FUNCTION is a reusable spell. You write it once, and cast it whenever you need!',
+          },
+          {
+            speaker: 'princess',
+            emotion: 'happy',
+            position: 'left',
+            text: 'Functions take inputs called "arguments" and can return a result.',
+          },
+          {
+            speaker: 'princess',
+            emotion: 'help',
+            position: 'left',
+            text: 'A LOOP lets you repeat actions. Instead of writing the same code 100 times...',
+          },
+          {
+            speaker: 'princess',
+            emotion: 'happy',
+            position: 'left',
+            text: '...you write it once inside a loop, and it runs as many times as you need!',
+          },
+          {
+            speaker: 'princess',
+            emotion: 'thankful',
+            position: 'left',
+            text: 'Now you are ready to begin! Talk to the characters you meet to receive quests.',
+          },
+          {
+            speaker: 'princess',
+            emotion: 'happy',
+            position: 'left',
+            text: 'Good luck, young mage! May your code always compile!',
+          },
+        ],
+      },
+      {
+        id: 'level-2-intro',
+        name: 'First Steps',
+        description: 'Introduction to Level 2 and arrays',
+        triggerType: 'level_enter',
+        triggerLevelId: 'level-2',
+        displayOrder: 2,
+        scriptJson: [
+          {
+            speaker: 'princess',
+            emotion: 'hello',
+            position: 'left',
+            text: 'You have completed your first challenges! Well done!',
+          },
+          {
+            speaker: 'princess',
+            emotion: 'happy',
+            position: 'left',
+            text: 'Now you will learn about ARRAYS - magical lists that can hold multiple values!',
+          },
+          {
+            speaker: 'princess',
+            emotion: 'help',
+            position: 'left',
+            text: 'An array looks like this: [1, 2, 3, 4, 5] - a collection of numbers.',
+          },
+          {
+            speaker: 'princess',
+            emotion: 'thankful',
+            position: 'left',
+            text: 'The mentors here will teach you how to work with arrays. Good luck!',
+          },
+        ],
       },
     ])
     .onConflictDoNothing()

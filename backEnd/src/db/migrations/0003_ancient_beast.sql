@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "character" text DEFAULT 'hero' NOT NULL;

@@ -1,5 +1,5 @@
 import kaplay from "kaplay";
-import { store, currentLevelAtom, npcsAtom, isBackgroundLoadedAtom } from "@/store";
+import { store, currentLevelAtom, npcsAtom, isBackgroundLoadedAtom, selectedCharacterAtom } from "@/store";
 import playerAnimations from "./player/playerAnimations";
 import npcAnimations from "./nonPlayableCharacters/npcAnimation";
 import { createLevelScene } from "./scenes/levelScene";
@@ -98,6 +98,7 @@ export const initGame = (canvas: HTMLCanvasElement): GameCleanup => {
           if (isDestroyed) return; // Stop if cleanup was called during fetch
 
           const npcs = store.get(npcsAtom);
+          const character = store.get(selectedCharacterAtom);
 
           const sceneName = `level-${currentMapId}`;
 
@@ -111,7 +112,7 @@ export const initGame = (canvas: HTMLCanvasElement): GameCleanup => {
           }
 
           // Go to scene (auto-cleans previous scene)
-          k.go(sceneName, { mapData, npcs });
+          k.go(sceneName, { mapData, npcs, character });
 
           // Mark as loaded (for backward compatibility with UI)
           store.set(isBackgroundLoadedAtom, true);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { logout } from '@/lib/auth';
@@ -18,11 +18,15 @@ import {
   levelProgressAtom,
   showLevelCompleteModalAtom,
   completedLevelInfoAtom,
+  activeCinematicAtom,
+  cinematicQueueAtom,
+  isCinematicPlayingAtom,
   type Level,
 } from '@/store';
 import { TextBox } from '@/components/GameElements/TextBox';
 import { CodeEditor } from '@/components/GameElements/CodeEditor';
-import { fetchGameInit, fetchLevelById } from '@/lib/api';
+import CinematicPlayer from '@/components/GameElements/CinematicPlayer';
+import { fetchGameInit, fetchLevelById, enterLevel, fetchPendingCinematics, fetchCinematicById } from '@/lib/api';
 
 export default function GamePage() {
   const gameCleanupRef = useRef<GameCleanup | null>(null);
@@ -36,6 +40,10 @@ export default function GamePage() {
   const allLevels = useAtomValue(allLevelsAtom);
   const showLevelCompleteModal = useAtomValue(showLevelCompleteModalAtom);
   const completedLevelInfo = useAtomValue(completedLevelInfoAtom);
+  const isCinematicPlaying = useAtomValue(isCinematicPlayingAtom);
+  const setActiveCinematic = useSetAtom(activeCinematicAtom);
+  const setCinematicQueue = useSetAtom(cinematicQueueAtom);
+  const [cinematicsChecked, setCinematicsChecked] = useState(false);
 
   // Fetch game init data (NPCs, quests, user stats, level)
   const { data: gameData, isSuccess: gameDataLoaded, isError: gameDataError, refetch: refetchGameData } = useQuery({
@@ -96,6 +104,12 @@ export default function GamePage() {
       });
       
       store.set(gameLoadingAtom, false);
+      
+      // Check for pending cinematics (only once after initial load)
+      if (!cinematicsChecked && gameData.isAuthenticated) {
+        setCinematicsChecked(true);
+        checkPendingCinematics();
+      }
     } else if (gameDataError) {
       console.log("Game data failed to load, using fallback");
       
@@ -115,7 +129,41 @@ export default function GamePage() {
       store.set(npcsAtom, []);
       store.set(gameLoadingAtom, false);
     }
-  }, [gameDataLoaded, gameData, gameDataError]);
+  }, [gameDataLoaded, gameData, gameDataError, cinematicsChecked]);
+
+  // Function to check and trigger pending cinematics
+  const checkPendingCinematics = async () => {
+    try {
+      const { pending } = await fetchPendingCinematics();
+      
+      if (pending.length > 0) {
+        // Check for first_login cinematic first
+        const firstLoginCinematic = pending.find(c => c.triggerType === 'first_login');
+        
+        if (firstLoginCinematic) {
+          // Load and show the intro cinematic
+          const cinematic = await fetchCinematicById(firstLoginCinematic.id);
+          setActiveCinematic(cinematic);
+          
+          // Queue the rest
+          const remaining = pending.filter(c => c.id !== firstLoginCinematic.id);
+          setCinematicQueue(remaining);
+        } else if (pending.length > 0) {
+          // No first_login, check for level_enter for current level
+          const levelEnterCinematic = pending.find(
+            c => c.triggerType === 'level_enter' && c.triggerLevelId === currentLevel?.id
+          );
+          
+          if (levelEnterCinematic) {
+            const cinematic = await fetchCinematicById(levelEnterCinematic.id);
+            setActiveCinematic(cinematic);
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Failed to check pending cinematics:', error);
+    }
+  };
 
   // Initialize game AFTER data is loaded (or error occurred with fallback)
   useEffect(() => {
@@ -182,7 +230,7 @@ export default function GamePage() {
 
   // Effect to handle canvas focus when UI elements close
   useEffect(() => {
-    if (!showMenu && !showLevelSelect && !showLevelCompleteModal && !isTextBoxVisible && !isCodeEditorVisible) {
+    if (!showMenu && !showLevelSelect && !showLevelCompleteModal && !isTextBoxVisible && !isCodeEditorVisible && !isCinematicPlaying) {
       // All UI is closed, focus the canvas
       setTimeout(() => {
         if (canvasRef.current) {
@@ -191,12 +239,12 @@ export default function GamePage() {
         }
       }, 150);
     }
-  }, [showMenu, showLevelSelect, showLevelCompleteModal, isTextBoxVisible, isCodeEditorVisible]);
+  }, [showMenu, showLevelSelect, showLevelCompleteModal, isTextBoxVisible, isCodeEditorVisible, isCinematicPlaying]);
 
   // Click handler to refocus canvas
   useEffect(() => {
     const handleClick = () => {
-      if (!showMenu && !showLevelSelect && !showLevelCompleteModal && !isTextBoxVisible && !isCodeEditorVisible) {
+      if (!showMenu && !showLevelSelect && !showLevelCompleteModal && !isTextBoxVisible && !isCodeEditorVisible && !isCinematicPlaying) {
         if (canvasRef.current) {
           canvasRef.current.focus();
           console.log('Canvas focused on click');
@@ -206,12 +254,12 @@ export default function GamePage() {
 
     document.addEventListener('click', handleClick);
     return () => document.removeEventListener('click', handleClick);
-  }, [showMenu, showLevelSelect, showLevelCompleteModal, isTextBoxVisible, isCodeEditorVisible]);
+  }, [showMenu, showLevelSelect, showLevelCompleteModal, isTextBoxVisible, isCodeEditorVisible, isCinematicPlaying]);
 
   // Focus canvas when page becomes visible
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (!document.hidden && !showMenu && !showLevelSelect && !showLevelCompleteModal && !isTextBoxVisible && !isCodeEditorVisible) {
+      if (!document.hidden && !showMenu && !showLevelSelect && !showLevelCompleteModal && !isTextBoxVisible && !isCodeEditorVisible && !isCinematicPlaying) {
         setTimeout(() => {
           if (canvasRef.current) {
             canvasRef.current.focus();
@@ -223,7 +271,7 @@ export default function GamePage() {
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [showMenu, showLevelSelect, showLevelCompleteModal, isTextBoxVisible, isCodeEditorVisible]);
+  }, [showMenu, showLevelSelect, showLevelCompleteModal, isTextBoxVisible, isCodeEditorVisible, isCinematicPlaying]);
 
   const handleLogout = async () => {
     try {
@@ -236,7 +284,8 @@ export default function GamePage() {
 
   const handleLevelSelect = async (levelId: string) => {
     try {
-      const levelData = await fetchLevelById(levelId);
+      // Use enterLevel to persist the selection across sessions
+      const levelData = await enterLevel(levelId);
 
       // Update NPCs for new level
       store.set(npcsAtom, levelData.npcs);
@@ -345,6 +394,7 @@ export default function GamePage() {
       {/* Game UI Components */}
       <TextBox />
       <CodeEditor />
+      <CinematicPlayer />
 
       {/* Level Select Dialog */}
       <Dialog open={showLevelSelect} onOpenChange={setShowLevelSelect}>

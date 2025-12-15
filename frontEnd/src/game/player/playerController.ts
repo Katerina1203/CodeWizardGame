@@ -1,6 +1,6 @@
 import type { KAPLAYCtx } from "kaplay";
 import { PLAYER_SPEED, PLAYER_SCALE, DIAGONAL_FACTOR } from "@/constants";
-import { store, isCodeEditorVisibleAtom } from "@/store";
+import { store, isCodeEditorVisibleAtom, type CharacterType } from "@/store";
 
 type Bounds = {
   playerMinX: number;
@@ -13,9 +13,16 @@ type Bounds = {
   cameraMaxY: number;
 };
 
-export default function playerController(k: KAPLAYCtx, bounds?: Bounds) {
+type PlayerControllerOptions = {
+  bounds?: Bounds;
+  character?: CharacterType;
+};
+
+export default function playerController(k: KAPLAYCtx, options: PlayerControllerOptions = {}) {
+  const { bounds, character = "hero" } = options;
+  
   const player = k.add([
-    k.sprite("hero", { anim: "down-idle" }),
+    k.sprite(character, { anim: "down-idle" }),
     k.area(),
     k.body(),
     k.anchor("center"),

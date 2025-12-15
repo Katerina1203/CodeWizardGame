@@ -7,6 +7,9 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
+  character: text("character").default("hero").notNull(),
+  isAdmin: boolean("is_admin").default(false).notNull(),
+  currentLevelId: text("current_level_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
@@ -341,6 +344,7 @@ export const userRelations = relations(user, ({ one, many }) => ({
   stats: one(userStats),
   achievements: many(userAchievements),
   levelProgress: many(userLevelProgress),
+  cinematics: many(userCinematics),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({
@@ -394,6 +398,7 @@ export const submissionsRelations = relations(submissions, ({ one }) => ({
 export const levelsRelations = relations(levels, ({ many }) => ({
   levelNpcs: many(levelNpcs),
   userLevelProgress: many(userLevelProgress),
+  cinematics: many(cinematics),
 }));
 
 export const npcsRelations = relations(npcs, ({ many }) => ({
@@ -480,5 +485,62 @@ export const userAchievementsRelations = relations(userAchievements, ({ one }) =
   achievement: one(achievements, {
     fields: [userAchievements.achievementId],
     references: [achievements.id],
+  }),
+}));
+
+// ==================== CINEMATICS ====================
+export const cinematics = pgTable(
+  "cinematics",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    description: text("description"),
+    triggerType: text("trigger_type").notNull().default("manual"), // first_login, level_enter, manual
+    triggerLevelId: text("trigger_level_id").references(() => levels.id, { onDelete: "set null" }),
+    scriptJson: jsonb("script_json").notNull(), // Array of dialogue frames
+    displayOrder: integer("display_order").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("cinematics_trigger_type_idx").on(table.triggerType),
+    index("cinematics_trigger_level_idx").on(table.triggerLevelId),
+  ],
+);
+
+// ==================== USER CINEMATICS (tracking watched cinematics) ====================
+export const userCinematics = pgTable(
+  "user_cinematics",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    cinematicId: text("cinematic_id")
+      .notNull()
+      .references(() => cinematics.id, { onDelete: "cascade" }),
+    watchedAt: timestamp("watched_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("user_cinematics_user_idx").on(table.userId),
+    index("user_cinematics_cinematic_idx").on(table.cinematicId),
+  ],
+);
+
+export const cinematicsRelations = relations(cinematics, ({ one, many }) => ({
+  triggerLevel: one(levels, {
+    fields: [cinematics.triggerLevelId],
+    references: [levels.id],
+  }),
+  userCinematics: many(userCinematics),
+}));
+
+export const userCinematicsRelations = relations(userCinematics, ({ one }) => ({
+  user: one(user, {
+    fields: [userCinematics.userId],
+    references: [user.id],
+  }),
+  cinematic: one(cinematics, {
+    fields: [userCinematics.cinematicId],
+    references: [cinematics.id],
   }),
 }));

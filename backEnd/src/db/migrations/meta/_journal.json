@@ -22,6 +22,34 @@
       "when": 1768358400000,
       "tag": "0002_game_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1768673810999,
+      "tag": "0003_ancient_beast",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1768683886211,
+      "tag": "0004_tidy_raza",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1768696681511,
+      "tag": "0005_late_doomsday",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1768735573802,
+      "tag": "0006_lowly_blue_blade",
+      "breakpoints": true
     }
   ]
 }
