@@ -5,15 +5,13 @@ import { useAtomValue } from 'jotai';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { logout } from '@/lib/auth';
-import { initGame } from '@/game/main';
-import { 
-  store, 
-  npcsAtom, 
-  backgroundImageUrlAtom, 
-  isBackgroundLoadedAtom, 
-  isTextBoxVisibleAtom, 
-  isCodeEditorVisibleAtom, 
-  userStatsAtom, 
+import { initGame, type GameCleanup } from '@/game/main';
+import {
+  store,
+  npcsAtom,
+  isTextBoxVisibleAtom,
+  isCodeEditorVisibleAtom,
+  userStatsAtom,
   gameLoadingAtom,
   currentLevelAtom,
   allLevelsAtom,
@@ -24,12 +22,11 @@ import {
 } from '@/store';
 import { TextBox } from '@/components/GameElements/TextBox';
 import { CodeEditor } from '@/components/GameElements/CodeEditor';
-import { fetchGameInit, fetchLevelById, type GameInitResponse } from '@/lib/api';
-
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:3000";
+import { fetchGameInit, fetchLevelById } from '@/lib/api';
 
 export default function GamePage() {
-  const gameInitializedRef = useRef(false);
+  const gameCleanupRef = useRef<GameCleanup | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [showMenu, setShowMenu] = useState(false);
   const [showLevelSelect, setShowLevelSelect] = useState(false);
   const navigate = useNavigate();
@@ -46,27 +43,6 @@ export default function GamePage() {
     queryFn: fetchGameInit,
     staleTime: 1000 * 60 * 5, // 5 minutes
     retry: 2,
-  });
-
-  // Fetch the background image based on current level's mapId
-  const mapId = gameData?.currentLevel?.mapId ?? 'basicMap';
-  const { data: backgroundBlob, isSuccess: backgroundLoaded } = useQuery({
-    queryKey: ["background", mapId],
-    queryFn: async () => {
-      // Use the /api/map/:mapName endpoint which serves the actual map images
-      const response = await fetch(`${BACKEND_URL}/api/map/${encodeURIComponent(mapId)}`);
-      if (!response.ok) {
-        // Fallback to basicMap if the level map doesn't exist
-        const fallbackResponse = await fetch(`${BACKEND_URL}/api/map/basicMap`);
-        if (!fallbackResponse.ok) {
-          throw new Error("Failed to fetch background");
-        }
-        return fallbackResponse.blob();
-      }
-      return response.blob();
-    },
-    staleTime: Infinity,
-    enabled: !!mapId,
   });
 
   // Initialize game data from API
@@ -94,7 +70,7 @@ export default function GamePage() {
       const levels: Level[] = gameData.levelProgress.levels.map((l) => ({
         id: l.id,
         name: l.name,
-        mapId: '',
+        mapId: `lvl${l.order}`, // Map order to mapId (lvl1, lvl2, etc.)
         order: l.order,
         status: l.status as Level['status'],
         questsCompleted: l.questsCompleted,
@@ -141,52 +117,54 @@ export default function GamePage() {
     }
   }, [gameDataLoaded, gameData, gameDataError]);
 
-  // Load background image
+  // Initialize game AFTER data is loaded (or error occurred with fallback)
   useEffect(() => {
-    if (backgroundLoaded && backgroundBlob) {
-      const imageUrl = URL.createObjectURL(backgroundBlob);
-      store.set(backgroundImageUrlAtom, imageUrl);
-      store.set(isBackgroundLoadedAtom, true);
-      console.log("Background image loaded:", imageUrl);
+    // Wait until data loading is resolved (either success or error with fallback)
+    if (!gameDataLoaded && !gameDataError) {
+      return;
     }
-  }, [backgroundLoaded, backgroundBlob]);
 
-  useEffect(() => {
-    if (!gameInitializedRef.current) {
-      // Create canvas element
-      const canvas = document.createElement('canvas');
-      canvas.id = 'game';
-      canvas.setAttribute('tabindex', '0');
-      document.body.appendChild(canvas);
-
-      // Initialize game
-      initGame();
-      gameInitializedRef.current = true;
-
-      // Focus canvas multiple times to ensure it works
-      const focusCanvas = () => {
-        const gameCanvas = document.getElementById('game') as HTMLCanvasElement;
-        if (gameCanvas) {
-          gameCanvas.focus();
-          console.log('Canvas focused');
-        }
-      };
-
-      // Try focusing at different intervals
-      setTimeout(focusCanvas, 100);
-      setTimeout(focusCanvas, 300);
-      setTimeout(focusCanvas, 500);
-
-      // Cleanup
-      return () => {
-        const canvasElement = document.getElementById('game');
-        if (canvasElement) {
-          canvasElement.remove();
-        }
-        gameInitializedRef.current = false;
-      };
+    // Don't reinitialize if already running
+    if (gameCleanupRef.current) {
+      return;
     }
-  }, []);
+
+    // Create canvas element
+    const canvas = document.createElement('canvas');
+    canvas.id = 'game';
+    canvas.setAttribute('tabindex', '0');
+    document.body.appendChild(canvas);
+    canvasRef.current = canvas;
+
+    // Initialize game and store cleanup function
+    gameCleanupRef.current = initGame(canvas);
+
+    // Focus canvas multiple times to ensure it works
+    const focusCanvas = () => {
+      if (canvasRef.current) {
+        canvasRef.current.focus();
+        console.log('Canvas focused');
+      }
+    };
+
+    // Try focusing at different intervals
+    setTimeout(focusCanvas, 100);
+    setTimeout(focusCanvas, 300);
+    setTimeout(focusCanvas, 500);
+
+    // Cleanup
+    return () => {
+      if (gameCleanupRef.current) {
+        gameCleanupRef.current();
+        gameCleanupRef.current = null;
+      }
+
+      if (canvasRef.current) {
+        canvasRef.current.remove();
+        canvasRef.current = null;
+      }
+    };
+  }, [gameDataLoaded, gameDataError]);
 
   // Separate effect for ESC key handling
   useEffect(() => {
@@ -207,9 +185,8 @@ export default function GamePage() {
     if (!showMenu && !showLevelSelect && !showLevelCompleteModal && !isTextBoxVisible && !isCodeEditorVisible) {
       // All UI is closed, focus the canvas
       setTimeout(() => {
-        const gameCanvas = document.getElementById('game') as HTMLCanvasElement;
-        if (gameCanvas) {
-          gameCanvas.focus();
+        if (canvasRef.current) {
+          canvasRef.current.focus();
           console.log('Canvas refocused - UI closed');
         }
       }, 150);
@@ -220,9 +197,8 @@ export default function GamePage() {
   useEffect(() => {
     const handleClick = () => {
       if (!showMenu && !showLevelSelect && !showLevelCompleteModal && !isTextBoxVisible && !isCodeEditorVisible) {
-        const gameCanvas = document.getElementById('game') as HTMLCanvasElement;
-        if (gameCanvas) {
-          gameCanvas.focus();
+        if (canvasRef.current) {
+          canvasRef.current.focus();
           console.log('Canvas focused on click');
         }
       }
@@ -237,9 +213,8 @@ export default function GamePage() {
     const handleVisibilityChange = () => {
       if (!document.hidden && !showMenu && !showLevelSelect && !showLevelCompleteModal && !isTextBoxVisible && !isCodeEditorVisible) {
         setTimeout(() => {
-          const gameCanvas = document.getElementById('game') as HTMLCanvasElement;
-          if (gameCanvas) {
-            gameCanvas.focus();
+          if (canvasRef.current) {
+            canvasRef.current.focus();
             console.log('Canvas focused on visibility change');
           }
         }, 100);
@@ -262,10 +237,10 @@ export default function GamePage() {
   const handleLevelSelect = async (levelId: string) => {
     try {
       const levelData = await fetchLevelById(levelId);
-      
+
       // Update NPCs for new level
       store.set(npcsAtom, levelData.npcs);
-      
+
       // Update current level
       const level: Level = {
         id: levelData.level.id,
@@ -279,10 +254,11 @@ export default function GamePage() {
         totalQuests: levelData.level.totalQuests,
       };
       store.set(currentLevelAtom, level);
-      
-      // Close dialog and refetch to get updated background
+
+      console.log('Level selected:', level.id, level.name);
+
+      // Close dialog
       setShowLevelSelect(false);
-      refetchGameData();
     } catch (error) {
       console.error('Failed to load level:', error);
     }
@@ -381,29 +357,41 @@ export default function GamePage() {
           </DialogHeader>
 
           <div className="space-y-2 py-4 max-h-80 overflow-y-auto">
-            {allLevels.map((level) => (
-              <Button
-                key={level.id}
-                onClick={() => level.status !== 'locked' && handleLevelSelect(level.id)}
-                disabled={level.status === 'locked'}
-                className={`w-full justify-start ${
-                  level.status === 'locked' 
-                    ? 'bg-gray-700 opacity-50 cursor-not-allowed' 
-                    : level.id === currentLevel?.id 
-                      ? 'bg-blue-600 hover:bg-blue-700' 
-                      : 'bg-gray-700 hover:bg-gray-600'
-                }`}
-                variant="outline"
-              >
-                <span className="mr-2">{getLevelStatusIcon(level.status)}</span>
-                <span className="flex-1 text-left">
-                  Level {level.order}: {level.name}
-                </span>
-                <span className="text-gray-400 text-sm">
-                  {level.questsCompleted}/{level.totalQuests}
-                </span>
-              </Button>
-            ))}
+            {allLevels.map((level) => {
+              const isCurrent = level.id === currentLevel?.id;
+              const isLocked = level.status === 'locked';
+
+              return (
+                <Button
+                  key={level.id}
+                  onClick={() => !isLocked && !isCurrent && handleLevelSelect(level.id)}
+                  disabled={isLocked}
+                  variant="ghost"
+                  className={`w-full justify-start relative
+                    !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none
+                    ${isLocked
+                      ? 'bg-gray-700/50 opacity-50 cursor-not-allowed text-gray-500'
+                      : isCurrent
+                        ? 'bg-green-600/20 !border-2 !border-green-500 cursor-default hover:bg-green-600/20'
+                        : 'bg-gray-700 hover:bg-gray-600 border-0'
+                    }`}
+                >
+                  <span className="mr-2">{getLevelStatusIcon(level.status)}</span>
+                  <span className="flex-1 text-left">
+                    Level {level.order}: {level.name}
+                  </span>
+                  {isCurrent ? (
+                    <span className="text-green-400 text-xs font-semibold px-2 py-0.5 bg-green-500/20 rounded">
+                      Playing
+                    </span>
+                  ) : (
+                    <span className="text-gray-400 text-sm">
+                      {level.questsCompleted}/{level.totalQuests}
+                    </span>
+                  )}
+                </Button>
+              );
+            })}
           </div>
         </DialogContent>
       </Dialog>
@@ -475,7 +463,7 @@ export default function GamePage() {
           <div className="space-y-3 py-4">
             <Button
               onClick={() => setShowMenu(false)}
-              className="w-full bg-blue-600 hover:bg-blue-700"
+              className="w-full bg-blue-600 hover:bg-blue-700 !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
             >
               Resume Game
             </Button>
@@ -485,7 +473,7 @@ export default function GamePage() {
                 setShowMenu(false);
                 setShowLevelSelect(true);
               }}
-              className="w-full bg-purple-600 hover:bg-purple-700"
+              className="w-full bg-purple-600 hover:bg-purple-700 !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
             >
               Select Level
             </Button>
@@ -495,7 +483,7 @@ export default function GamePage() {
                 setShowMenu(false);
                 navigate('/stats');
               }}
-              className="w-full bg-gray-700 hover:bg-gray-600"
+              className="w-full bg-gray-700 hover:bg-gray-600 !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
               variant="outline"
             >
               View Stats
@@ -506,7 +494,7 @@ export default function GamePage() {
                 setShowMenu(false);
                 navigate('/account');
               }}
-              className="w-full bg-gray-700 hover:bg-gray-600"
+              className="w-full bg-gray-700 hover:bg-gray-600 !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
               variant="outline"
             >
               Account Settings
@@ -517,7 +505,7 @@ export default function GamePage() {
                 setShowMenu(false);
                 navigate('/');
               }}
-              className="w-full bg-gray-700 hover:bg-gray-600"
+              className="w-full bg-gray-700 hover:bg-gray-600 !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
               variant="outline"
             >
               Main Menu
@@ -527,7 +515,7 @@ export default function GamePage() {
           <DialogFooter>
             <Button
               onClick={handleLogout}
-              className="w-full bg-red-600 hover:bg-red-700"
+              className="w-full bg-red-600 hover:bg-red-700 !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
               variant="destructive"
             >
               Logout

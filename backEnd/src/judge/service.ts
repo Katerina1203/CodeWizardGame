@@ -4,7 +4,6 @@ import { createHash, randomUUID } from 'node:crypto'
 import { desc, eq } from 'drizzle-orm'
 import type { JudgeQuestDefinition, JudgeRunResult, JudgeSubmitRequest } from './types'
 import { getQuestDefinitionFixture } from './fixtures'
-import { putSubmission } from './submissionStore'
 import { db } from '@/db/db'
 import { questTests, quests, submissions } from '@/db/schema'
 import { createSemaphore } from './concurrency'
@@ -96,7 +95,6 @@ export async function judgeSubmit(
   }
 
   const result = await runInDocker({ submissionId, quest, code: req.code }).finally(release)
-  putSubmission(result)
   await persistSubmission({
     submissionId,
     questId: req.questId,

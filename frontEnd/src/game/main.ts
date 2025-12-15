@@ -1,14 +1,15 @@
 import kaplay from "kaplay";
-import { store, npcsAtom, backgroundImageUrlAtom, isBackgroundLoadedAtom } from "@/store";
+import { store, currentLevelAtom, npcsAtom, isBackgroundLoadedAtom } from "@/store";
 import playerAnimations from "./player/playerAnimations";
-import playerController from "./player/playerController";
 import npcAnimations from "./nonPlayableCharacters/npcAnimation";
-import { spawnNPCs } from "./nonPlayableCharacters/npcController";
+import { createLevelScene } from "./scenes/levelScene";
+import type { TiledMapData } from "./utils/tiledParser";
 
-const KaplayCtx = () => {
-  const canvas = document.getElementById("game") as HTMLCanvasElement;
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:3000";
+
+const KaplayCtx = (canvas: HTMLCanvasElement) => {
   // Make canvas focusable
-  if (canvas && !canvas.hasAttribute('tabindex')) {
+  if (!canvas.hasAttribute('tabindex')) {
     canvas.setAttribute('tabindex', '0');
   }
 
@@ -21,87 +22,132 @@ const KaplayCtx = () => {
     debugKey: "0",
     canvas: canvas,
     pixelDensity: devicePixelRatio,
+    crisp: true, // Disable texture filtering for pixel-perfect rendering
   });
 };
 
-export const initGame = () => {
-  const k = KaplayCtx();
-  console.log(k.center);
+async function fetchMapJson(mapId: string): Promise<TiledMapData> {
+  const response = await fetch(`${BACKEND_URL}/api/map/${mapId}/json`);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch map: ${mapId}`);
+  }
+  return response.json();
+}
+
+export type GameCleanup = () => void;
+
+export const initGame = (canvas: HTMLCanvasElement): GameCleanup => {
+  const k = KaplayCtx(canvas);
+  console.log("Kaplay initialized", k.center);
 
   // Focus the game canvas initially so keyboard controls work
-  const gameCanvas = document.getElementById('game') as HTMLCanvasElement;
-  if (gameCanvas) {
-    gameCanvas.focus();
-  }
+  canvas.focus();
 
-  // Wait for background image to load from backend
-  const waitForBackground = setInterval(() => {
-    const isLoaded = store.get(isBackgroundLoadedAtom);
-    const backgroundUrl = store.get(backgroundImageUrlAtom);
+  let currentMapId: string | null = null;
+  let intervalId: ReturnType<typeof setInterval> | null = null;
+  let isDestroyed = false;
+  const createdScenes = new Set<string>(); // Track which scenes we've created
 
-    if (isLoaded && backgroundUrl) {
-      clearInterval(waitForBackground);
+  // Load all tilesets once at startup
+  const loadAllTilesets = async () => {
+    const { loadTileset } = await import("./utils/tilesetLoader");
+    const tilesetNames = [
+      "TilesetFloor",
+      "TilesetNature",
+      "TilesetHouse",
+      "TilesetDesert",
+      "TilesetElement",
+      "TilesetWater",
+      "TilesetVillageAbandoned"
+    ];
 
-      console.log("Loading background from backend:", backgroundUrl);
-
-      // Load all sprites and wait for them
-      const loadPromises = [
-        k.loadSprite("background", backgroundUrl),
-        npcAnimations(k),
-        playerAnimations(k)
-      ];
-
-      // Wait for all sprites to load
-      Promise.all(loadPromises).then(() => {
-        console.log("All sprites loaded successfully, initializing game...");
-
-        // Add background
-        const background = k.add([
-          k.sprite('background'),
-          k.pos(0, 0),
-          k.scale(8),
-        ]);
-
-        // Calculate map bounds
-        const mapWidth = background.width * 8;
-        const mapHeight = background.height * 8;
-        const viewportWidth = k.width();
-        const viewportHeight = k.height();
-
-        console.log(`Map: ${mapWidth}x${mapHeight}, Viewport: ${viewportWidth}x${viewportHeight}`);
-
-        // Calculate bounds for player and camera
-        const bounds = {
-          // Player bounds (can't go outside map)
-          playerMinX: 0,
-          playerMaxX: mapWidth,
-          playerMinY: 0,
-          playerMaxY: mapHeight,
-          // Camera bounds (viewport stays within map)
-          cameraMinX: viewportWidth / 2,
-          cameraMaxX: mapWidth - viewportWidth / 2,
-          cameraMinY: viewportHeight / 2,
-          cameraMaxY: mapHeight - viewportHeight / 2,
-        };
-
-        // Create player controller with bounds
-        playerController(k, bounds);
-
-        // Wait for NPCs to be loaded in store, then spawn them
-        const checkAndSpawnNPCs = () => {
-          const npcs = store.get(npcsAtom);
-          if (npcs.length > 0) {
-            spawnNPCs(k);
-          } else {
-            // Retry after a short delay if NPCs aren't loaded yet
-            setTimeout(checkAndSpawnNPCs, 50);
-          }
-        };
-
-        checkAndSpawnNPCs();
-      }).catch(err => {
-        console.error("Error loading sprites:", err);
-      });
+    console.log("Loading all tilesets...");
+    for (const name of tilesetNames) {
+      if (isDestroyed) return; // Stop if cleanup was called
+      await loadTileset(k, name);
+      console.log(`Loaded tileset: ${name}`);
     }
-  }, 100);
+    console.log("All tilesets loaded");
+  };
+
+  // Load sprite animations and tilesets once
+  Promise.all([
+    npcAnimations(k),
+    playerAnimations(k),
+    loadAllTilesets()
+  ]).then(() => {
+    if (isDestroyed) return; // Don't start interval if cleanup was called
+
+    console.log("Sprite animations and tilesets loaded");
+
+    // Watch for level changes
+    intervalId = setInterval(async () => {
+      if (isDestroyed) return; // Skip if cleanup was called
+
+      const currentLevel = store.get(currentLevelAtom);
+
+      if (currentLevel && currentLevel.mapId && currentLevel.mapId !== currentMapId) {
+        currentMapId = currentLevel.mapId;
+
+        console.log(`Level changed to: ${currentMapId}`);
+
+        try {
+          // Fetch map data
+          const mapData = await fetchMapJson(currentMapId);
+
+          if (isDestroyed) return; // Stop if cleanup was called during fetch
+
+          const npcs = store.get(npcsAtom);
+
+          const sceneName = `level-${currentMapId}`;
+
+          // Only create scene if it hasn't been created yet
+          if (!createdScenes.has(sceneName)) {
+            console.log(`Creating new scene: ${sceneName}`);
+            createLevelScene(k, sceneName);
+            createdScenes.add(sceneName);
+          } else {
+            console.log(`Scene already exists, reusing: ${sceneName}`);
+          }
+
+          // Go to scene (auto-cleans previous scene)
+          k.go(sceneName, { mapData, npcs });
+
+          // Mark as loaded (for backward compatibility with UI)
+          store.set(isBackgroundLoadedAtom, true);
+
+          // Focus canvas
+          setTimeout(() => {
+            if (isDestroyed) return;
+            canvas.focus();
+            console.log('Canvas focused after scene load');
+          }, 100);
+
+        } catch (error) {
+          console.error(`Failed to load level ${currentMapId}:`, error);
+          // Reset currentMapId to allow retry on next interval
+          currentMapId = null;
+        }
+      }
+    }, 100);
+  }).catch(err => {
+    console.error("Error loading sprite animations:", err);
+  });
+
+  // Return cleanup function
+  return () => {
+    console.log("Cleaning up Kaplay instance");
+    isDestroyed = true;
+
+    if (intervalId !== null) {
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+
+    try {
+      k.quit();
+    } catch (e) {
+      console.warn("Error during Kaplay quit:", e);
+    }
+  };
 };

@@ -2,7 +2,6 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import * as path from 'path'
 import * as fs from 'fs'
-import { processAllMaps } from './utils/mapGenerator'
 import { auth } from '@/lib/auth'
 import { judgeRoutes } from './judge/routes'
 import { gameRoutes } from './game/routes'
@@ -30,11 +29,7 @@ app.route('/api/game', gameRoutes);
 app.route('/api/user', userRoutes);
 app.route('/api', userRoutes); // Also mount at /api for /api/leaderboard and /api/achievements
 
-// Process all maps when the server starts
-const dataDir = path.join(__dirname, '../data');
-processAllMaps(dataDir)
-  .then(() => console.log('Server ready!\n'))
-  .catch(err => console.error('Error processing maps:', err));
+console.log('Server ready!\n');
 
 // Route to serve a specific map image by name
 app.get('/api/map/:mapName', async (c) => {
@@ -77,6 +72,24 @@ app.get('/api/maps', async (c) => {
   } catch (error) {
     console.error('Error listing maps:', error);
     return c.json({ error: 'Failed to list maps' }, 500);
+  }
+});
+
+// Route to serve Tiled JSON map data
+app.get('/api/map/:mapId/json', async (c) => {
+  try {
+    const mapId = c.req.param('mapId');
+    const jsonPath = path.join(__dirname, '../data', `${mapId}.json`);
+
+    if (!fs.existsSync(jsonPath)) {
+      return c.json({ error: `Map JSON '${mapId}' not found` }, 404);
+    }
+
+    const mapData = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+    return c.json(mapData);
+  } catch (error) {
+    console.error('Error serving map JSON:', error);
+    return c.json({ error: 'Failed to serve map JSON' }, 500);
   }
 });
 

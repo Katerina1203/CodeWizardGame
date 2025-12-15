@@ -14,6 +14,7 @@ import {
     currentLevelAtom,
     allLevelsAtom,
     npcsAtom,
+    type Level,
 } from '@/store';
 import { submitQuestCode, type JudgeSubmissionResponse } from '@/lib/judge';
 
@@ -28,10 +29,12 @@ export const CodeEditor = () => {
     const [isCodeEditorVisible, setIsCodeEditorVisible] = useAtom(isCodeEditorVisibleAtom);
     const [codeContent, setCodeContent] = useAtom(codeEditorContentAtom);
     const currentQuest = useAtomValue(currentQuestAtom);
+    const currentLevel = useAtomValue(currentLevelAtom);
     const [isCloseRequest, setIsCloseRequest] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [submitResult, setSubmitResult] = useState<JudgeSubmissionResponse | null>(null);
+    const levelIdRef = useRef<string | null>(null);
 
     console.log('CodeEditor render - visible:', isCodeEditorVisible, 'content:', codeContent, 'quest:', currentQuest);
 
@@ -42,6 +45,19 @@ export const CodeEditor = () => {
             (editorRef.current as any).focus();
         }
     }, [isCodeEditorVisible]);
+
+    // Close editor and clear results when level changes
+    useEffect(() => {
+        if (currentLevel?.id && levelIdRef.current && currentLevel.id !== levelIdRef.current) {
+            // Level changed, close the editor
+            console.log('Level changed, closing code editor');
+            setIsCodeEditorVisible(false);
+            setSubmitError(null);
+            setSubmitResult(null);
+        }
+        // Update the ref to current level
+        levelIdRef.current = currentLevel?.id || null;
+    }, [currentLevel?.id, setIsCodeEditorVisible]);
 
     function handleEditorDidMount(editor: any) {
         editorRef.current = editor;
@@ -151,6 +167,9 @@ export const CodeEditor = () => {
 
     function handleClose() {
         setIsCloseRequest(true);
+        // Clear results when closing
+        setSubmitError(null);
+        setSubmitResult(null);
     }
 
     const handleAnimationComplete = () => {
@@ -204,22 +223,6 @@ export const CodeEditor = () => {
                             tabSize: 2,
                         }}
                     />
-                </div>
-
-                {/* Footer with buttons */}
-                <div className="border-t-2 border-white flex bg-black flex-shrink-0">
-                    <div
-                        className="flex-1 text-center py-4 border-r border-white cursor-pointer hover:bg-white/10 transition-colors text-white"
-                        onClick={handleSubmit}
-                    >
-                        <span className="text-[20px]">{isSubmitting ? "Running..." : "Submit"}</span>
-                    </div>
-                    <div
-                        className="flex-1 text-center py-4 cursor-pointer hover:bg-white/10 transition-colors text-white"
-                        onClick={handleClose}
-                    >
-                        <span className="text-[20px]">Close</span>
-                    </div>
                 </div>
 
                 {/* Results - Only show when there's data */}
@@ -307,6 +310,22 @@ export const CodeEditor = () => {
                     )}
                     </div>
                 )}
+
+                {/* Footer with buttons */}
+                <div className="border-t-2 border-white flex bg-black flex-shrink-0">
+                    <div
+                        className="flex-1 text-center py-4 border-r border-white cursor-pointer hover:bg-white/10 transition-colors text-white"
+                        onClick={handleSubmit}
+                    >
+                        <span className="text-[20px]">{isSubmitting ? "Running..." : "Submit"}</span>
+                    </div>
+                    <div
+                        className="flex-1 text-center py-4 cursor-pointer hover:bg-white/10 transition-colors text-white"
+                        onClick={handleClose}
+                    >
+                        <span className="text-[20px]">Close</span>
+                    </div>
+                </div>
             </motion.div>
         )}
         </>
