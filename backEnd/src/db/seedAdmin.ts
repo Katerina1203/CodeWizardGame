@@ -1,5 +1,5 @@
 import { db, pool } from '@/db/db'
-import { user, account, userStats, userLevelProgress, levels } from '@/db/schema'
+import { user, account, userStats, userLevelProgress, levels, userCinematics } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import { hashPassword } from 'better-auth/crypto'
 
@@ -75,7 +75,12 @@ async function main() {
         })
     }
 
-    console.log('✅ Admin account updated - all levels unlocked!')
+    // Clear cinematic watch history so intro plays again
+    await db
+      .delete(userCinematics)
+      .where(eq(userCinematics.userId, existingUser[0].id))
+    
+    console.log('✅ Admin account updated - all levels unlocked, tutorial reset!')
     return
   }
 

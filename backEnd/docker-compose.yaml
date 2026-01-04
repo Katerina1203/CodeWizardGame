@@ -3,12 +3,15 @@ services:
     image: postgres:17.5
     restart: unless-stopped
     container_name: hono-postgres
-    ports: 
+    ports:
       - "5432:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: hono
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backups:/backups
 
   # Build-only service for the untrusted code sandbox image.
   # Use: `docker compose --profile judge build judge`
@@ -18,3 +21,6 @@ services:
       context: ./judge
     image: kaplay-code-mage-judge:latest
     command: ["true"]
+
+volumes:
+  postgres_data:

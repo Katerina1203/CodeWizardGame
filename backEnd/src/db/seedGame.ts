@@ -748,67 +748,133 @@ function flatten(arr) {
           {
             speaker: 'princess',
             emotion: 'hello',
-            position: 'left',
+            position: 'right',
             text: 'Welcome, young mage! I am Princess Ada, guardian of the Code Realm.',
           },
           {
             speaker: 'princess',
             emotion: 'happy',
-            position: 'left',
+            position: 'right',
             text: 'In this world, we solve problems with the power of code!',
           },
           {
             speaker: 'princess',
             emotion: 'help',
-            position: 'left',
+            position: 'right',
             text: 'Let me teach you the basics before you begin your adventure...',
           },
           {
             speaker: 'princess',
             emotion: 'happy',
-            position: 'left',
-            text: 'A VARIABLE is like a magical box that stores a value.',
+            position: 'right',
+            text: 'A VARIABLE is like a magical box that stores a value. Look at this example:',
+            codeExample: `// Variables store values
+let health = 100;
+let playerName = "Hero";
+let isAlive = true;
+
+// You can change them later
+health = health - 10;
+console.log(health); // 90`,
+            codeLanguage: 'javascript',
+            highlightLines: [2, 3, 4], // Highlight the variable declarations
           },
           {
             speaker: 'princess',
             emotion: 'happy',
-            position: 'left',
-            text: 'For example: let health = 100; creates a box named "health" with the value 100 inside.',
+            position: 'right',
+            text: 'See? We created a box called "health" with 100 inside. Then we subtracted 10!',
+            codeExample: `// Variables store values
+let health = 100;
+let playerName = "Hero";
+let isAlive = true;
+
+// You can change them later
+health = health - 10;
+console.log(health); // 90`,
+            codeLanguage: 'javascript',
+            highlightLines: [7, 8], // Highlight the modification lines
           },
           {
             speaker: 'princess',
             emotion: 'hello',
-            position: 'left',
-            text: 'A FUNCTION is a reusable spell. You write it once, and cast it whenever you need!',
+            position: 'right',
+            text: 'A FUNCTION is a reusable spell. You write it once, cast it whenever you need!',
+            codeExample: `// A function is like a recipe
+function greet(name) {
+  return "Hello, " + name + "!";
+}
+
+// Call it with different inputs
+greet("Ada");    // "Hello, Ada!"
+greet("Hero");   // "Hello, Hero!"`,
+            codeLanguage: 'javascript',
+            highlightLines: [2, 3, 4], // Highlight the function definition
           },
           {
             speaker: 'princess',
             emotion: 'happy',
-            position: 'left',
-            text: 'Functions take inputs called "arguments" and can return a result.',
+            position: 'right',
+            text: 'Functions take inputs (arguments) and return results. Very powerful magic!',
+            codeExample: `// A function is like a recipe
+function greet(name) {
+  return "Hello, " + name + "!";
+}
+
+// Call it with different inputs
+greet("Ada");    // "Hello, Ada!"
+greet("Hero");   // "Hello, Hero!"`,
+            codeLanguage: 'javascript',
+            highlightLines: [7, 8], // Highlight the function calls
           },
           {
             speaker: 'princess',
             emotion: 'help',
-            position: 'left',
-            text: 'A LOOP lets you repeat actions. Instead of writing the same code 100 times...',
+            position: 'right',
+            text: 'A LOOP repeats actions. Instead of writing code 100 times...',
+            codeExample: `// A loop repeats code
+for (let i = 0; i < 5; i++) {
+  console.log("Cast spell #" + i);
+}
+
+// Output:
+// Cast spell #0
+// Cast spell #1
+// Cast spell #2
+// Cast spell #3
+// Cast spell #4`,
+            codeLanguage: 'javascript',
+            highlightLines: [2, 3, 4], // Highlight the loop structure
           },
           {
             speaker: 'princess',
             emotion: 'happy',
-            position: 'left',
-            text: '...you write it once inside a loop, and it runs as many times as you need!',
+            position: 'right',
+            text: 'With loops, you write it once and it runs as many times as you need!',
+            codeExample: `// A loop repeats code
+for (let i = 0; i < 5; i++) {
+  console.log("Cast spell #" + i);
+}
+
+// Output:
+// Cast spell #0
+// Cast spell #1
+// Cast spell #2
+// Cast spell #3
+// Cast spell #4`,
+            codeLanguage: 'javascript',
+            highlightLines: [7, 8, 9, 10, 11], // Highlight the output
           },
           {
             speaker: 'princess',
             emotion: 'thankful',
-            position: 'left',
-            text: 'Now you are ready to begin! Talk to the characters you meet to receive quests.',
+            position: 'right',
+            text: 'Now you are ready to begin! Talk to characters to receive quests.',
           },
           {
             speaker: 'princess',
             emotion: 'happy',
-            position: 'left',
+            position: 'right',
             text: 'Good luck, young mage! May your code always compile!',
           },
         ],

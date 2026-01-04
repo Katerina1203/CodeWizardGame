@@ -12,6 +12,9 @@
     "db:seed:judge": "bun run src/db/seedJudge.ts",
     "db:seed:game": "bun run src/db/seedGame.ts",
     "db:seed:admin": "bun run src/db/seedAdmin.ts",
+    "db:backup": "mkdir -p backups && docker exec hono-postgres pg_dump -U postgres hono > backups/backup_$(date +%Y%m%d_%H%M%S).sql && echo 'Backup created in backups/'",
+    "db:restore": "docker exec -i hono-postgres psql -U postgres hono",
+    "db:backup:list": "ls -la backups/*.sql 2>/dev/null || echo 'No backups found'",
     "judge:build": "docker build -t kaplay-code-mage-judge:latest ./judge",
     "api:docs": "open-cli http://localhost:3000/api/auth/reference"
   },

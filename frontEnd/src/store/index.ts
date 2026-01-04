@@ -238,6 +238,9 @@ export type DialogueFrame = {
   position: "left" | "right";
   text: string;
   flip?: boolean;
+  codeExample?: string; // Optional code to display in read-only editor
+  codeLanguage?: string; // Language for syntax highlighting (default: javascript)
+  highlightLines?: number[]; // Lines to highlight (1-indexed)
 };
 
 // Cinematic metadata (for listing)
