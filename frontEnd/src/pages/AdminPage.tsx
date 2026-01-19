@@ -43,6 +43,16 @@ import {
   type AdminLevelNpc,
 } from '@/lib/api';
 
+import {
+  Gamepad2,
+  Play,
+  User,
+  BarChart3,
+  LogOut,
+  ChevronLeft,
+} from 'lucide-react';
+import { logout } from '@/lib/auth';
+
 export default function AdminPage() {
   const queryClient = useQueryClient();
 
@@ -273,52 +283,82 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-900 to-gray-800 text-white">
+    <div className="min-h-screen grid-bg">
       {/* Header */}
-      <header className="container mx-auto px-4 py-6 flex justify-between items-center border-b border-gray-700">
-        <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-        <Link to="/game">
-          <Button variant="outline" className="bg-gray-700 hover:bg-gray-600 border-gray-600">
-            Back to Game
-          </Button>
-        </Link>
+      <header className="border-b-2 border-primary/30">
+        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+          <Link to="/" className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-primary/20 pixel-corners flex items-center justify-center">
+              <Gamepad2 className="w-5 h-5 text-primary" />
+            </div>
+            <span className="text-xl font-pixel text-primary">CODE WIZARD</span>
+          </Link>
+          <nav className="flex items-center gap-2">
+            <Link to="/game">
+              <button className="flex items-center gap-2 px-3 py-2 text-muted-foreground hover:text-primary transition-colors">
+                <Play className="w-4 h-4" />
+                <span className="text-sm">Play</span>
+              </button>
+            </Link>
+            <Link to="/stats">
+              <button className="flex items-center gap-2 px-3 py-2 text-muted-foreground hover:text-primary transition-colors">
+                <BarChart3 className="w-4 h-4" />
+                <span className="text-sm">Stats</span>
+              </button>
+            </Link>
+            <Link to="/account">
+              <button className="flex items-center gap-2 px-3 py-2 text-primary">
+                <User className="w-4 h-4" />
+                <span className="text-sm font-pixel">Account</span>
+              </button>
+            </Link>
+            <button
+              onClick={() => logout()}
+              className="flex items-center gap-2 px-3 py-2 text-muted-foreground hover:text-destructive transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+              <span className="text-sm">Logout</span>
+            </button>
+          </nav>
+        </div>
       </header>
 
+
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-6">
+      <main className="container mx-auto px-4 py-8 max-w-6xl">
         <Tabs defaultValue="levels" className="w-full">
-          <TabsList className="bg-gray-800 border-gray-700 mb-6">
-            <TabsTrigger value="levels" className="text-gray-300 data-[state=active]:bg-gray-700 data-[state=active]:text-white">Levels</TabsTrigger>
-            <TabsTrigger value="npcs" className="text-gray-300 data-[state=active]:bg-gray-700 data-[state=active]:text-white">NPCs</TabsTrigger>
-            <TabsTrigger value="quests" className="text-gray-300 data-[state=active]:bg-gray-700 data-[state=active]:text-white">Quests</TabsTrigger>
-            <TabsTrigger value="cinematics" className="text-gray-300 data-[state=active]:bg-gray-700 data-[state=active]:text-white">Cinematics</TabsTrigger>
-            <TabsTrigger value="other" className="text-gray-300 data-[state=active]:bg-gray-700 data-[state=active]:text-white">Other</TabsTrigger>
+          <TabsList className="pixel-border bg-card/80 mb-6">
+            <TabsTrigger value="levels">Levels</TabsTrigger>
+            <TabsTrigger value="npcs">NPCs</TabsTrigger>
+            <TabsTrigger value="quests">Quests</TabsTrigger>
+            <TabsTrigger value="cinematics">Cinematics</TabsTrigger>
+            <TabsTrigger value="other">Other</TabsTrigger>
           </TabsList>
 
           {/* Levels Tab */}
           <TabsContent value="levels">
-            <Card className="bg-gray-800 border-gray-700 text-white">
+            <Card className="pixel-border bg-card/80">
               <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="text-white">Levels & NPC Assignments</CardTitle>
-                <Button onClick={() => setLevelDialog({ open: true, mode: 'create' })} className="bg-green-600 hover:bg-green-700">
+                <CardTitle>Levels & NPC Assignments</CardTitle>
+                <Button onClick={() => setLevelDialog({ open: true, mode: 'create' })}>
                   + Add Level
                 </Button>
               </CardHeader>
               <CardContent>
                 <ScrollArea className="h-[600px]">
                   {treeLoading ? (
-                    <div className="text-gray-400">Loading...</div>
+                    <div className="text-muted-foreground">Loading...</div>
                   ) : (
                     <div className="space-y-2">
                       {treeData?.tree.map((level) => (
                         <Collapsible key={level.id} open={expandedLevels.has(level.id)} onOpenChange={() => toggleLevel(level.id)}>
-                          <div className="flex items-center gap-2 p-3 bg-gray-700 rounded-lg">
+                          <div className="flex items-center gap-2 p-3 bg-background/50 rounded-lg">
                             <CollapsibleTrigger className="flex-1 flex items-center gap-2 text-left">
-                              <span className="text-gray-400">{expandedLevels.has(level.id) ? '▼' : '▶'}</span>
-                              <span className="font-medium">Level {level.order}: {level.name}</span>
-                              <Badge variant="secondary" className="bg-gray-600">{level.npcs.length} NPCs</Badge>
+                              <span className="text-primary">{expandedLevels.has(level.id) ? '▼' : '▶'}</span>
+                              <span className="font-pixel">Level {level.order}: {level.name}</span>
+                              <Badge>{level.npcs.length} NPCs</Badge>
                             </CollapsibleTrigger>
-                            <Button size="sm" variant="outline" className="bg-transparent border-gray-500" onClick={() => setLevelDialog({ open: true, mode: 'edit', data: level })}>
+                            <Button size="sm" variant="outline" onClick={() => setLevelDialog({ open: true, mode: 'edit', data: level })}>
                               Edit
                             </Button>
                             <Button size="sm" variant="destructive" onClick={() => setDeleteConfirmDialog({ open: true, type: 'level', id: level.id, name: level.name })}>
@@ -326,19 +366,19 @@ export default function AdminPage() {
                             </Button>
                           </div>
                           <CollapsibleContent className="pl-6 mt-2 space-y-2">
-                            <Button size="sm" variant="outline" className="bg-transparent border-dashed border-gray-500 w-full" onClick={() => setAddNpcToLevelDialog({ open: true, levelId: level.id })}>
+                            <Button size="sm" variant="outline" className="w-full" onClick={() => setAddNpcToLevelDialog({ open: true, levelId: level.id })}>
                               + Add NPC to Level
                             </Button>
                             {level.npcs.map((levelNpc) => (
                               <Collapsible key={levelNpc.id} open={expandedNpcs.has(levelNpc.id)} onOpenChange={() => toggleNpc(levelNpc.id)}>
-                                <div className="flex items-center gap-2 p-2 bg-gray-600 rounded ml-4">
+                                <div className="flex items-center gap-2 p-2 bg-background/80 rounded ml-4">
                                   <CollapsibleTrigger className="flex-1 flex items-center gap-2 text-left">
-                                    <span className="text-gray-400 text-sm">{expandedNpcs.has(levelNpc.id) ? '▼' : '▶'}</span>
+                                    <span className="text-primary text-sm">{expandedNpcs.has(levelNpc.id) ? '▼' : '▶'}</span>
                                     <span>{levelNpc.npcName}</span>
-                                    <span className="text-gray-400 text-sm">({levelNpc.positionX}, {levelNpc.positionY})</span>
-                                    <Badge variant="secondary" className="bg-gray-500 text-xs">{levelNpc.quests.length} quests</Badge>
+                                    <span className="text-muted-foreground text-sm">({levelNpc.positionX}, {levelNpc.positionY})</span>
+                                    <Badge variant="secondary">{levelNpc.quests.length} quests</Badge>
                                   </CollapsibleTrigger>
-                                  <Button size="sm" variant="outline" className="h-6 text-xs bg-transparent border-gray-400 text-white" onClick={() => setEditLevelNpcDialog({ open: true, data: levelNpc })}>
+                                  <Button size="sm" variant="outline" className="h-6 text-xs" onClick={() => setEditLevelNpcDialog({ open: true, data: levelNpc })}>
                                     Edit Pos
                                   </Button>
                                   <Button size="sm" variant="destructive" className="h-6 text-xs" onClick={() => setDeleteConfirmDialog({ open: true, type: 'levelNpc', id: levelNpc.id, name: levelNpc.npcName || 'NPC' })}>
@@ -346,13 +386,13 @@ export default function AdminPage() {
                                   </Button>
                                 </div>
                                 <CollapsibleContent className="pl-12 mt-1 space-y-1">
-                                  <Button size="sm" variant="outline" className="bg-transparent border-dashed border-gray-500 h-6 text-xs" onClick={() => setAddQuestToNpcDialog({ open: true, levelNpcId: levelNpc.id })}>
+                                  <Button size="sm" variant="outline" className="h-6 text-xs" onClick={() => setAddQuestToNpcDialog({ open: true, levelNpcId: levelNpc.id })}>
                                     + Assign Quest
                                   </Button>
                                   {levelNpc.quests.map((quest) => (
-                                    <div key={quest.id} className="flex items-center gap-2 p-1 bg-gray-500 rounded text-sm">
+                                    <div key={quest.id} className="flex items-center gap-2 p-1 bg-background rounded text-sm">
                                       <span className="flex-1">{quest.questName}</span>
-                                      <Badge variant="outline" className="text-xs">order: {quest.order}</Badge>
+                                      <Badge variant="outline">order: {quest.order}</Badge>
                                       <Button size="sm" variant="destructive" className="h-5 text-xs px-1" onClick={() => setDeleteConfirmDialog({ open: true, type: 'levelNpcQuest', id: quest.id, name: quest.questName || 'Quest' })}>
                                         X
                                       </Button>
@@ -373,10 +413,10 @@ export default function AdminPage() {
 
           {/* NPCs Tab */}
           <TabsContent value="npcs">
-            <Card className="bg-gray-800 border-gray-700 text-white">
+            <Card className="pixel-border bg-card/80">
               <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="text-white">NPC Definitions</CardTitle>
-                <Button onClick={() => setNpcDialog({ open: true, mode: 'create' })} className="bg-green-600 hover:bg-green-700">
+                <CardTitle>NPC Definitions</CardTitle>
+                <Button onClick={() => setNpcDialog({ open: true, mode: 'create' })}>
                   + Add NPC
                 </Button>
               </CardHeader>
@@ -384,13 +424,13 @@ export default function AdminPage() {
                 <ScrollArea className="h-[600px]">
                   <div className="space-y-2">
                     {npcsData?.npcs.map((npc) => (
-                      <div key={npc.id} className="flex items-center gap-4 p-3 bg-gray-700 rounded-lg">
+                      <div key={npc.id} className="flex items-center gap-4 p-3 bg-background/50 rounded-lg">
                         <div className="flex-1">
-                          <div className="font-medium">{npc.name}</div>
-                          <div className="text-sm text-gray-400">Sprite: {npc.sprite} | ID: {npc.id}</div>
-                          {npc.description && <div className="text-sm text-gray-500">{npc.description}</div>}
+                          <div className="font-pixel">{npc.name}</div>
+                          <div className="text-sm text-muted-foreground">Sprite: {npc.sprite} | ID: {npc.id}</div>
+                          {npc.description && <div className="text-sm text-muted-foreground">{npc.description}</div>}
                         </div>
-                        <Button size="sm" variant="outline" className="bg-transparent border-gray-500" onClick={() => setNpcDialog({ open: true, mode: 'edit', data: npc })}>
+                        <Button size="sm" variant="outline" onClick={() => setNpcDialog({ open: true, mode: 'edit', data: npc })}>
                           Edit
                         </Button>
                         <Button size="sm" variant="destructive" onClick={() => setDeleteConfirmDialog({ open: true, type: 'npc', id: npc.id, name: npc.name })}>
@@ -406,10 +446,10 @@ export default function AdminPage() {
 
           {/* Quests Tab */}
           <TabsContent value="quests">
-            <Card className="bg-gray-800 border-gray-700 text-white">
+            <Card className="pixel-border bg-card/80">
               <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="text-white">Quest Definitions</CardTitle>
-                <Button onClick={() => setQuestDialog({ open: true, mode: 'create' })} className="bg-green-600 hover:bg-green-700">
+                <CardTitle>Quest Definitions</CardTitle>
+                <Button onClick={() => setQuestDialog({ open: true, mode: 'create' })}>
                   + Add Quest
                 </Button>
               </CardHeader>
@@ -417,16 +457,16 @@ export default function AdminPage() {
                 <ScrollArea className="h-[600px]">
                   <div className="space-y-2">
                     {questsData?.quests.map((quest) => (
-                      <div key={quest.id} className="flex items-center gap-4 p-3 bg-gray-700 rounded-lg">
+                      <div key={quest.id} className="flex items-center gap-4 p-3 bg-background/50 rounded-lg">
                         <div className="flex-1">
-                          <div className="font-medium">{quest.name}</div>
-                          <div className="text-sm text-gray-400">
+                          <div className="font-pixel">{quest.name}</div>
+                          <div className="text-sm text-muted-foreground">
                             {quest.difficulty} | {quest.xpReward} XP | fn: {quest.functionName}
                           </div>
-                          <div className="text-sm text-gray-500 line-clamp-1">{quest.description}</div>
+                          <div className="text-sm text-muted-foreground line-clamp-1">{quest.description}</div>
                         </div>
-                        <Badge variant="secondary" className="bg-gray-600">{quest.testCount} tests</Badge>
-                        <Button size="sm" variant="outline" className="bg-transparent border-gray-500" onClick={() => setQuestDialog({ open: true, mode: 'edit', data: quest })}>
+                        <Badge>{quest.testCount} tests</Badge>
+                        <Button size="sm" variant="outline" onClick={() => setQuestDialog({ open: true, mode: 'edit', data: quest })}>
                           Edit
                         </Button>
                         <Button size="sm" variant="destructive" onClick={() => setDeleteConfirmDialog({ open: true, type: 'quest', id: quest.id, name: quest.name })}>
@@ -442,10 +482,10 @@ export default function AdminPage() {
 
           {/* Cinematics Tab */}
           <TabsContent value="cinematics">
-            <Card className="bg-gray-800 border-gray-700 text-white">
+            <Card className="pixel-border bg-card/80">
               <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="text-white">Cinematics</CardTitle>
-                <Button onClick={() => setCinematicDialog({ open: true, mode: 'create' })} className="bg-green-600 hover:bg-green-700">
+                <CardTitle>Cinematics</CardTitle>
+                <Button onClick={() => setCinematicDialog({ open: true, mode: 'create' })}>
                   + Add Cinematic
                 </Button>
               </CardHeader>
@@ -453,20 +493,20 @@ export default function AdminPage() {
                 <ScrollArea className="h-[600px]">
                   <div className="space-y-2">
                     {cinematicsData?.cinematics.map((cinematic) => (
-                      <div key={cinematic.id} className="flex items-center gap-4 p-3 bg-gray-700 rounded-lg">
+                      <div key={cinematic.id} className="flex items-center gap-4 p-3 bg-background/50 rounded-lg">
                         <div className="flex-1">
-                          <div className="font-medium">{cinematic.name}</div>
-                          <div className="text-sm text-gray-400">
+                          <div className="font-pixel">{cinematic.name}</div>
+                          <div className="text-sm text-muted-foreground">
                             Trigger: {cinematic.triggerType}
                             {cinematic.triggerLevelId && ` (${cinematic.triggerLevelId})`}
                             | Order: {cinematic.displayOrder}
                           </div>
-                          {cinematic.description && <div className="text-sm text-gray-500">{cinematic.description}</div>}
+                          {cinematic.description && <div className="text-sm text-muted-foreground">{cinematic.description}</div>}
                         </div>
-                        <Badge variant="secondary" className="bg-gray-600">
+                        <Badge>
                           {Array.isArray(cinematic.scriptJson) ? cinematic.scriptJson.length : 0} frames
                         </Badge>
-                        <Button size="sm" variant="outline" className="bg-transparent border-gray-500" onClick={() => setCinematicDialog({ open: true, mode: 'edit', data: cinematic })}>
+                        <Button size="sm" variant="outline" onClick={() => setCinematicDialog({ open: true, mode: 'edit', data: cinematic })}>
                           Edit
                         </Button>
                         <Button size="sm" variant="destructive" onClick={() => setDeleteConfirmDialog({ open: true, type: 'cinematic', id: cinematic.id, name: cinematic.name })}>
@@ -483,17 +523,17 @@ export default function AdminPage() {
           {/* Other Tab */}
           <TabsContent value="other">
             <div className="grid grid-cols-2 gap-6">
-              <Card className="bg-gray-800 border-gray-700 text-white">
+              <Card className="pixel-border bg-card/80">
                 <CardHeader>
-                  <CardTitle className="text-white">Skill Categories</CardTitle>
+                  <CardTitle>Skill Categories</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ScrollArea className="h-[300px]">
                     <div className="space-y-2">
                       {categoriesData?.categories.map((cat) => (
-                        <div key={cat.id} className="p-3 bg-gray-700 rounded-lg">
-                          <div className="font-medium">{cat.icon} {cat.name}</div>
-                          {cat.description && <div className="text-sm text-gray-400">{cat.description}</div>}
+                        <div key={cat.id} className="p-3 bg-background/50 rounded-lg">
+                          <div className="font-pixel">{cat.icon} {cat.name}</div>
+                          {cat.description && <div className="text-sm text-muted-foreground">{cat.description}</div>}
                         </div>
                       ))}
                     </div>
@@ -501,17 +541,17 @@ export default function AdminPage() {
                 </CardContent>
               </Card>
 
-              <Card className="bg-gray-800 border-gray-700 text-white">
+              <Card className="pixel-border bg-card/80">
                 <CardHeader>
-                  <CardTitle className="text-white">Achievements</CardTitle>
+                  <CardTitle>Achievements</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ScrollArea className="h-[300px]">
                     <div className="space-y-2">
                       {achievementsData?.achievements.map((ach) => (
-                        <div key={ach.id} className="p-3 bg-gray-700 rounded-lg">
-                          <div className="font-medium">{ach.icon} {ach.name}</div>
-                          <div className="text-sm text-gray-400">{ach.description} | {ach.xpReward} XP</div>
+                        <div key={ach.id} className="p-3 bg-background/50 rounded-lg">
+                          <div className="font-pixel">{ach.icon} {ach.name}</div>
+                          <div className="text-sm text-muted-foreground">{ach.description} | {ach.xpReward} XP</div>
                         </div>
                       ))}
                     </div>
@@ -614,15 +654,15 @@ export default function AdminPage() {
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteConfirmDialog?.open || false} onOpenChange={(open) => !open && setDeleteConfirmDialog(null)}>
-        <DialogContent className="bg-gray-800 border-gray-700 text-white">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Confirm Delete</DialogTitle>
-            <DialogDescription className="text-gray-400">
+            <DialogDescription>
               Are you sure you want to delete "{deleteConfirmDialog?.name}"? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" className="bg-transparent border-gray-500" onClick={() => setDeleteConfirmDialog(null)}>
+            <Button variant="outline" onClick={() => setDeleteConfirmDialog(null)}>
               Cancel
             </Button>
             <Button variant="destructive" onClick={handleDelete}>
@@ -663,43 +703,43 @@ function LevelDialog({ open, mode, data, onClose, onSave }: {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="bg-gray-800 border-gray-700 text-white">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{mode === 'create' ? 'Create Level' : 'Edit Level'}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           {mode === 'create' && (
             <div>
-              <Label className="text-white">ID (optional)</Label>
-              <Input value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} className="bg-gray-700 border-gray-600 text-white" placeholder="auto-generated if empty" />
+              <Label>ID (optional)</Label>
+              <Input value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} placeholder="auto-generated if empty" />
             </div>
           )}
           <div>
-            <Label className="text-white">Name</Label>
-            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="bg-gray-700 border-gray-600 text-white" />
+            <Label>Name</Label>
+            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </div>
           <div>
-            <Label className="text-white">Map ID</Label>
-            <Input value={form.mapId} onChange={(e) => setForm({ ...form, mapId: e.target.value })} className="bg-gray-700 border-gray-600 text-white" placeholder="lvl1, lvl2, etc." />
+            <Label>Map ID</Label>
+            <Input value={form.mapId} onChange={(e) => setForm({ ...form, mapId: e.target.value })} placeholder="lvl1, lvl2, etc." />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label className="text-white">Order</Label>
-              <Input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: parseInt(e.target.value) || 1 })} className="bg-gray-700 border-gray-600 text-white" />
+              <Label>Order</Label>
+              <Input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: parseInt(e.target.value) || 1 })} />
             </div>
             <div>
-              <Label className="text-white">XP Reward</Label>
-              <Input type="number" value={form.xpReward} onChange={(e) => setForm({ ...form, xpReward: parseInt(e.target.value) || 100 })} className="bg-gray-700 border-gray-600 text-white" />
+              <Label>XP Reward</Label>
+              <Input type="number" value={form.xpReward} onChange={(e) => setForm({ ...form, xpReward: parseInt(e.target.value) || 100 })} />
             </div>
           </div>
           <div>
-            <Label className="text-white">Description</Label>
-            <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="bg-gray-700 border-gray-600 text-white" />
+            <Label>Description</Label>
+            <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" className="bg-transparent border-gray-500" onClick={onClose}>Cancel</Button>
-          <Button className="bg-green-600 hover:bg-green-700" onClick={() => onSave(form)}>Save</Button>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={() => onSave(form)}>Save</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -730,33 +770,33 @@ function NpcDialog({ open, mode, data, onClose, onSave }: {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="bg-gray-800 border-gray-700 text-white">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{mode === 'create' ? 'Create NPC' : 'Edit NPC'}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           {mode === 'create' && (
             <div>
-              <Label className="text-white">ID (optional)</Label>
-              <Input value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} className="bg-gray-700 border-gray-600 text-white" />
+              <Label>ID (optional)</Label>
+              <Input value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} />
             </div>
           )}
           <div>
-            <Label className="text-white">Name</Label>
-            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="bg-gray-700 border-gray-600 text-white" />
+            <Label>Name</Label>
+            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </div>
           <div>
-            <Label className="text-white">Sprite</Label>
-            <Input value={form.sprite} onChange={(e) => setForm({ ...form, sprite: e.target.value })} className="bg-gray-700 border-gray-600 text-white" placeholder="princess, dragon, hero" />
+            <Label>Sprite</Label>
+            <Input value={form.sprite} onChange={(e) => setForm({ ...form, sprite: e.target.value })} placeholder="princess, dragon, hero" />
           </div>
           <div>
-            <Label className="text-white">Description</Label>
-            <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="bg-gray-700 border-gray-600 text-white" />
+            <Label>Description</Label>
+            <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" className="bg-transparent border-gray-500" onClick={onClose}>Cancel</Button>
-          <Button className="bg-green-600 hover:bg-green-700" onClick={() => onSave(form)}>Save</Button>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={() => onSave(form)}>Save</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -800,7 +840,7 @@ function QuestDialog({ open, mode, data, categories, onClose, onSave }: {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="bg-gray-800 border-gray-700 text-white max-w-2xl">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{mode === 'create' ? 'Create Quest' : 'Edit Quest'}</DialogTitle>
         </DialogHeader>
@@ -808,56 +848,56 @@ function QuestDialog({ open, mode, data, categories, onClose, onSave }: {
           <div className="space-y-4 pr-4">
             {mode === 'create' && (
               <div>
-                <Label className="text-white">ID (optional)</Label>
-                <Input value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} className="bg-gray-700 border-gray-600 text-white" />
+                <Label>ID (optional)</Label>
+                <Input value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} />
               </div>
             )}
             <div>
-              <Label className="text-white">Name</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="bg-gray-700 border-gray-600 text-white" />
+              <Label>Name</Label>
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </div>
             <div>
-              <Label className="text-white">Description</Label>
-              <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="bg-gray-700 border-gray-600 text-white" />
+              <Label>Description</Label>
+              <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
             </div>
             <div>
-              <Label className="text-white">Function Name</Label>
-              <Input value={form.functionName} onChange={(e) => setForm({ ...form, functionName: e.target.value })} className="bg-gray-700 border-gray-600 text-white" />
+              <Label>Function Name</Label>
+              <Input value={form.functionName} onChange={(e) => setForm({ ...form, functionName: e.target.value })} />
             </div>
             <div>
-              <Label className="text-white">Starter Code</Label>
+              <Label>Starter Code</Label>
               <textarea
                 value={form.starterCode}
                 onChange={(e) => setForm({ ...form, starterCode: e.target.value })}
-                className="w-full h-32 bg-gray-700 border border-gray-600 rounded p-2 font-mono text-sm text-white"
+                className="w-full h-32 bg-background/50 border border-border rounded p-2 font-mono text-sm"
               />
             </div>
             <div className="grid grid-cols-3 gap-4">
               <div>
-                <Label className="text-white">XP Reward</Label>
-                <Input type="number" value={form.xpReward} onChange={(e) => setForm({ ...form, xpReward: parseInt(e.target.value) || 100 })} className="bg-gray-700 border-gray-600 text-white" />
+                <Label>XP Reward</Label>
+                <Input type="number" value={form.xpReward} onChange={(e) => setForm({ ...form, xpReward: parseInt(e.target.value) || 100 })} />
               </div>
               <div>
-                <Label className="text-white">Time Limit (ms)</Label>
-                <Input type="number" value={form.timeLimitMs} onChange={(e) => setForm({ ...form, timeLimitMs: parseInt(e.target.value) || 2000 })} className="bg-gray-700 border-gray-600 text-white" />
+                <Label>Time Limit (ms)</Label>
+                <Input type="number" value={form.timeLimitMs} onChange={(e) => setForm({ ...form, timeLimitMs: parseInt(e.target.value) || 2000 })} />
               </div>
               <div>
-                <Label className="text-white">Memory (MB)</Label>
-                <Input type="number" value={form.memoryLimitMb} onChange={(e) => setForm({ ...form, memoryLimitMb: parseInt(e.target.value) || 256 })} className="bg-gray-700 border-gray-600 text-white" />
+                <Label>Memory (MB)</Label>
+                <Input type="number" value={form.memoryLimitMb} onChange={(e) => setForm({ ...form, memoryLimitMb: parseInt(e.target.value) || 256 })} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label className="text-white">Difficulty</Label>
-                <select value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value })} className="w-full bg-gray-700 border border-gray-600 rounded p-2 text-white">
+                <Label>Difficulty</Label>
+                <select value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value })} className="w-full bg-background/50 border border-border rounded p-2">
                   <option value="beginner">Beginner</option>
                   <option value="intermediate">Intermediate</option>
                   <option value="advanced">Advanced</option>
                 </select>
               </div>
               <div>
-                <Label className="text-white">Skill Category</Label>
-                <select value={form.skillCategoryId} onChange={(e) => setForm({ ...form, skillCategoryId: e.target.value })} className="w-full bg-gray-700 border border-gray-600 rounded p-2 text-white">
+                <Label>Skill Category</Label>
+                <select value={form.skillCategoryId} onChange={(e) => setForm({ ...form, skillCategoryId: e.target.value })} className="w-full bg-background/50 border border-border rounded p-2">
                   <option value="">None</option>
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>{cat.name}</option>
@@ -868,8 +908,8 @@ function QuestDialog({ open, mode, data, categories, onClose, onSave }: {
           </div>
         </ScrollArea>
         <DialogFooter>
-          <Button variant="outline" className="bg-transparent border-gray-500" onClick={onClose}>Cancel</Button>
-          <Button className="bg-green-600 hover:bg-green-700" onClick={() => onSave(form)}>Save</Button>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={() => onSave(form)}>Save</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -915,7 +955,7 @@ function CinematicDialog({ open, mode, data, levels, onClose, onSave }: {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="bg-gray-800 border-gray-700 text-white max-w-2xl">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{mode === 'create' ? 'Create Cinematic' : 'Edit Cinematic'}</DialogTitle>
         </DialogHeader>
@@ -923,36 +963,36 @@ function CinematicDialog({ open, mode, data, levels, onClose, onSave }: {
           <div className="space-y-4 pr-4">
             {mode === 'create' && (
               <div>
-                <Label className="text-white">ID (optional)</Label>
-                <Input value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} className="bg-gray-700 border-gray-600 text-white" />
+                <Label>ID (optional)</Label>
+                <Input value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} />
               </div>
             )}
             <div>
-              <Label className="text-white">Name</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="bg-gray-700 border-gray-600 text-white" />
+              <Label>Name</Label>
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </div>
             <div>
-              <Label className="text-white">Description</Label>
-              <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="bg-gray-700 border-gray-600 text-white" />
+              <Label>Description</Label>
+              <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label className="text-white">Trigger Type</Label>
-                <select value={form.triggerType} onChange={(e) => setForm({ ...form, triggerType: e.target.value })} className="w-full bg-gray-700 border border-gray-600 rounded p-2 text-white">
+                <Label>Trigger Type</Label>
+                <select value={form.triggerType} onChange={(e) => setForm({ ...form, triggerType: e.target.value })} className="w-full bg-background/50 border border-border rounded p-2">
                   <option value="manual">Manual</option>
                   <option value="first_login">First Login</option>
                   <option value="level_enter">Level Enter</option>
                 </select>
               </div>
               <div>
-                <Label className="text-white">Display Order</Label>
-                <Input type="number" value={form.displayOrder} onChange={(e) => setForm({ ...form, displayOrder: parseInt(e.target.value) || 0 })} className="bg-gray-700 border-gray-600 text-white" />
+                <Label>Display Order</Label>
+                <Input type="number" value={form.displayOrder} onChange={(e) => setForm({ ...form, displayOrder: parseInt(e.target.value) || 0 })} />
               </div>
             </div>
             {form.triggerType === 'level_enter' && (
               <div>
-                <Label className="text-white">Trigger Level</Label>
-                <select value={form.triggerLevelId} onChange={(e) => setForm({ ...form, triggerLevelId: e.target.value })} className="w-full bg-gray-700 border border-gray-600 rounded p-2 text-white">
+                <Label>Trigger Level</Label>
+                <select value={form.triggerLevelId} onChange={(e) => setForm({ ...form, triggerLevelId: e.target.value })} className="w-full bg-background/50 border border-border rounded p-2">
                   <option value="">Select Level</option>
                   {levels.map((level) => (
                     <option key={level.id} value={level.id}>Level {level.order}: {level.name}</option>
@@ -961,19 +1001,19 @@ function CinematicDialog({ open, mode, data, levels, onClose, onSave }: {
               </div>
             )}
             <div>
-              <Label className="text-white">Script JSON</Label>
+              <Label>Script JSON</Label>
               <textarea
                 value={form.scriptJson}
                 onChange={(e) => setForm({ ...form, scriptJson: e.target.value })}
-                className="w-full h-48 bg-gray-700 border border-gray-600 rounded p-2 font-mono text-sm text-white"
+                className="w-full h-48 bg-background/50 border border-border rounded p-2 font-mono text-sm"
                 placeholder='[{"speaker": "princess", "emotion": "hello", "position": "left", "text": "..."}]'
               />
             </div>
           </div>
         </ScrollArea>
         <DialogFooter>
-          <Button variant="outline" className="bg-transparent border-gray-500" onClick={onClose}>Cancel</Button>
-          <Button className="bg-green-600 hover:bg-green-700" onClick={handleSave}>Save</Button>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={handleSave}>Save</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -997,14 +1037,14 @@ function AddNpcToLevelDialog({ open, levelId, npcs, onClose, onSave }: {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="bg-gray-800 border-gray-700 text-white">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Add NPC to Level</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div>
-            <Label className="text-white">NPC</Label>
-            <select value={form.npcId} onChange={(e) => setForm({ ...form, npcId: e.target.value })} className="w-full bg-gray-700 border border-gray-600 rounded p-2 text-white">
+            <Label>NPC</Label>
+            <select value={form.npcId} onChange={(e) => setForm({ ...form, npcId: e.target.value })} className="w-full bg-background/50 border border-border rounded p-2">
               <option value="">Select NPC</option>
               {npcs.map((npc) => (
                 <option key={npc.id} value={npc.id}>{npc.name} ({npc.sprite})</option>
@@ -1013,18 +1053,18 @@ function AddNpcToLevelDialog({ open, levelId, npcs, onClose, onSave }: {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label className="text-white">Position X</Label>
-              <Input type="number" value={form.positionX} onChange={(e) => setForm({ ...form, positionX: parseInt(e.target.value) || 0 })} className="bg-gray-700 border-gray-600 text-white" />
+              <Label>Position X</Label>
+              <Input type="number" value={form.positionX} onChange={(e) => setForm({ ...form, positionX: parseInt(e.target.value) || 0 })} />
             </div>
             <div>
-              <Label className="text-white">Position Y</Label>
-              <Input type="number" value={form.positionY} onChange={(e) => setForm({ ...form, positionY: parseInt(e.target.value) || 0 })} className="bg-gray-700 border-gray-600 text-white" />
+              <Label>Position Y</Label>
+              <Input type="number" value={form.positionY} onChange={(e) => setForm({ ...form, positionY: parseInt(e.target.value) || 0 })} />
             </div>
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" className="bg-transparent border-gray-500" onClick={onClose}>Cancel</Button>
-          <Button className="bg-green-600 hover:bg-green-700" onClick={() => form.npcId && onSave({ levelId, ...form })} disabled={!form.npcId}>Add</Button>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={() => form.npcId && onSave({ levelId, ...form })} disabled={!form.npcId}>Add</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1048,14 +1088,14 @@ function AddQuestToNpcDialog({ open, levelNpcId, quests, onClose, onSave }: {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="bg-gray-800 border-gray-700 text-white">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Assign Quest to NPC</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div>
-            <Label className="text-white">Quest</Label>
-            <select value={form.questId} onChange={(e) => setForm({ ...form, questId: e.target.value })} className="w-full bg-gray-700 border border-gray-600 rounded p-2 text-white">
+            <Label>Quest</Label>
+            <select value={form.questId} onChange={(e) => setForm({ ...form, questId: e.target.value })} className="w-full bg-background/50 border border-border rounded p-2">
               <option value="">Select Quest</option>
               {quests.map((quest) => (
                 <option key={quest.id} value={quest.id}>{quest.name}</option>
@@ -1063,13 +1103,13 @@ function AddQuestToNpcDialog({ open, levelNpcId, quests, onClose, onSave }: {
             </select>
           </div>
           <div>
-            <Label className="text-white">Order</Label>
-            <Input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: parseInt(e.target.value) || 0 })} className="bg-gray-700 border-gray-600 text-white" />
+            <Label>Order</Label>
+            <Input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: parseInt(e.target.value) || 0 })} />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" className="bg-transparent border-gray-500" onClick={onClose}>Cancel</Button>
-          <Button className="bg-green-600 hover:bg-green-700" onClick={() => form.questId && onSave({ levelNpcId, ...form })} disabled={!form.questId}>Assign</Button>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={() => form.questId && onSave({ levelNpcId, ...form })} disabled={!form.questId}>Assign</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1099,17 +1139,17 @@ function EditLevelNpcDialog({ open, data, npcs, onClose, onSave }: {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="bg-gray-800 border-gray-700 text-white">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Edit NPC Position</DialogTitle>
-          <DialogDescription className="text-gray-400">
+          <DialogDescription>
             Editing position for: {data.npcName}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div>
-            <Label className="text-white">NPC</Label>
-            <select value={form.npcId} onChange={(e) => setForm({ ...form, npcId: e.target.value })} className="w-full bg-gray-700 border border-gray-600 rounded p-2 text-white">
+            <Label>NPC</Label>
+            <select value={form.npcId} onChange={(e) => setForm({ ...form, npcId: e.target.value })} className="w-full bg-background/50 border border-border rounded p-2">
               {npcs.map((npc) => (
                 <option key={npc.id} value={npc.id}>{npc.name} ({npc.sprite})</option>
               ))}
@@ -1117,28 +1157,26 @@ function EditLevelNpcDialog({ open, data, npcs, onClose, onSave }: {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label className="text-white">Position X</Label>
+              <Label>Position X</Label>
               <Input
                 type="number"
                 value={form.positionX}
                 onChange={(e) => setForm({ ...form, positionX: parseInt(e.target.value) || 0 })}
-                className="bg-gray-700 border-gray-600 text-white"
               />
             </div>
             <div>
-              <Label className="text-white">Position Y</Label>
+              <Label>Position Y</Label>
               <Input
                 type="number"
                 value={form.positionY}
                 onChange={(e) => setForm({ ...form, positionY: parseInt(e.target.value) || 0 })}
-                className="bg-gray-700 border-gray-600 text-white"
               />
             </div>
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" className="bg-transparent border-gray-500" onClick={onClose}>Cancel</Button>
-          <Button className="bg-green-600 hover:bg-green-700" onClick={() => onSave(data.id, form)}>Save</Button>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={() => onSave(data.id, form)}>Save</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

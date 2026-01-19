@@ -293,11 +293,11 @@ export async function fetchSkillCategories(): Promise<SkillCategoriesResponse> {
 // ==================== Character Selection ====================
 
 export type CharacterResponse = {
-  character: "hero" | "princess";
+  character: CharacterType;
 };
 
 export type CharacterUpdateResponse = {
-  character: "hero" | "princess";
+  character: CharacterType;
   message: string;
 };
 
@@ -337,7 +337,7 @@ export async function fetchUserProfile(): Promise<UserProfileResponse> {
   return res.json();
 }
 
-export async function updateCharacter(character: "hero" | "princess"): Promise<CharacterUpdateResponse> {
+export async function updateCharacter(character: CharacterType): Promise<CharacterUpdateResponse> {
   const res = await fetch(`${BACKEND_URL}/api/user/character`, {
     method: "PUT",
     credentials: "include",

@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Provider, useAtomValue } from 'jotai';
 import { store, isAuthenticatedAtom, authLoadingAtom, isAdminAtom } from './store/index.ts';
-import HeroPage from './pages/HeroPage';
+import HomePage from './pages/HomePage.tsx';
 import LoginPage from './pages/LoginPage';
 import GamePage from './pages/GamePage';
 import StatsPage from './pages/StatsPage';
@@ -81,7 +81,7 @@ function App() {
           <AuthInit>
             <Routes>
               {/* Public routes */}
-              <Route path="/" element={<HeroPage />} />
+              <Route path="/" element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
 
               {/* Protected routes */}

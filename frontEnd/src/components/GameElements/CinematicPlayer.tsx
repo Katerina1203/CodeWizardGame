@@ -314,9 +314,9 @@ export default function CinematicPlayer() {
         }}
       />
 
-      {/* Code Editor Display (when code example is present) */}
-      {hasCodeExample && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none gap-4">
+        {/* Code Editor Display (when code example is present) */}
+        {hasCodeExample && (
           <div 
             className={`w-full max-w-3xl mx-8 transition-all duration-300
               ${codeVisible ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}
@@ -347,9 +347,73 @@ export default function CinematicPlayer() {
               </pre>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
+        {/* Speech Bubble - Center of Screen */}
+        <div
+          className={`transition-all duration-300 pointer-events-none
+            ${isExiting ? 'scale-90 opacity-0' : 'scale-100 opacity-100'}`}
+          style={{
+            marginLeft: hasCodeExample ? '-160px' : '-80px',
+          }}
+        >
+          {/* Speech bubble container */}
+          <div className="relative max-w-xl">
+            {/* Speaker name badge */}
+            <div 
+              className="absolute -top-3 left-6 px-4 py-1 bg-gradient-to-r from-amber-500 to-orange-500 
+                text-white font-bold rounded-full capitalize text-lg shadow-lg z-10"
+            >
+              {currentFrame.speaker}
+            </div>
+
+            {/* Main bubble */}
+            <div
+              className="relative bg-white/95 rounded-3xl p-8 pt-10 shadow-2xl
+                border-4 border-amber-400"
+              style={{ 
+                fontFamily: '"Gameboy", monospace',
+                minWidth: '400px',
+                maxWidth: '500px',
+              }}
+            >
+              {/* Bubble tail pointing right (towards character) */}
+              <div 
+                className="absolute -right-6 bottom-8 w-0 h-0"
+                style={{
+                  borderTop: '20px solid transparent',
+                  borderBottom: '20px solid transparent',
+                  borderLeft: '24px solid #fbbf24',
+                }}
+              />
+              <div 
+                className="absolute -right-4 bottom-8 w-0 h-0"
+                style={{
+                  borderTop: '16px solid transparent',
+                  borderBottom: '16px solid transparent',
+                  borderLeft: '20px solid rgba(255,255,255,0.95)',
+                  marginTop: '4px',
+                }}
+              />
+
+              {/* Dialogue text */}
+              <p className="text-gray-800 text-xl leading-relaxed">
+                {displayedText}
+                {isTyping && (
+                  <span className="animate-pulse text-amber-500">▊</span>
+                )}
+              </p>
+            </div>
+
+            {/* Continue prompt below bubble */}
+            <div className="text-center mt-4">
+              <span className="text-amber-400 text-sm bg-black/50 px-3 py-1 rounded-full">
+                {isTyping || isCodeTyping ? '⏩ Click to skip' : `👆 Click to continue (${frameIndex + 1}/${activeCinematic.script.length})`}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
       {/* Portrait - Far Right, Large */}
       <div
         className={`absolute right-0 bottom-0 transition-all duration-500 ease-out
@@ -367,73 +431,6 @@ export default function CinematicPlayer() {
             maxHeight: '700px',
           }}
         />
-      </div>
-
-      {/* Speech Bubble - Center of Screen */}
-      <div
-        className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2
-          transition-all duration-300 pointer-events-none
-          ${isExiting ? 'scale-90 opacity-0' : 'scale-100 opacity-100'}`}
-        style={{
-          marginLeft: hasCodeExample ? '-160px' : '-80px',
-          marginTop: hasCodeExample ? '220px' : '0',
-        }}
-      >
-        {/* Speech bubble container */}
-        <div className="relative max-w-xl">
-          {/* Speaker name badge */}
-          <div 
-            className="absolute -top-3 left-6 px-4 py-1 bg-gradient-to-r from-amber-500 to-orange-500 
-              text-white font-bold rounded-full capitalize text-lg shadow-lg z-10"
-          >
-            {currentFrame.speaker}
-          </div>
-
-          {/* Main bubble */}
-          <div
-            className="relative bg-white/95 rounded-3xl p-8 pt-10 shadow-2xl
-              border-4 border-amber-400"
-            style={{ 
-              fontFamily: '"Gameboy", monospace',
-              minWidth: '400px',
-              maxWidth: '500px',
-            }}
-          >
-            {/* Bubble tail pointing right (towards character) */}
-            <div 
-              className="absolute -right-6 bottom-8 w-0 h-0"
-              style={{
-                borderTop: '20px solid transparent',
-                borderBottom: '20px solid transparent',
-                borderLeft: '24px solid #fbbf24',
-              }}
-            />
-            <div 
-              className="absolute -right-4 bottom-8 w-0 h-0"
-              style={{
-                borderTop: '16px solid transparent',
-                borderBottom: '16px solid transparent',
-                borderLeft: '20px solid rgba(255,255,255,0.95)',
-                marginTop: '4px',
-              }}
-            />
-
-            {/* Dialogue text */}
-            <p className="text-gray-800 text-xl leading-relaxed">
-              {displayedText}
-              {isTyping && (
-                <span className="animate-pulse text-amber-500">▊</span>
-              )}
-            </p>
-          </div>
-
-          {/* Continue prompt below bubble */}
-          <div className="text-center mt-4">
-            <span className="text-amber-400 text-sm bg-black/50 px-3 py-1 rounded-full">
-              {isTyping || isCodeTyping ? '⏩ Click to skip' : `👆 Click to continue (${frameIndex + 1}/${activeCinematic.script.length})`}
-            </span>
-          </div>
-        </div>
       </div>
 
       {/* Skip Button - Top Right */}

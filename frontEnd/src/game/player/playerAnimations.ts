@@ -25,5 +25,9 @@ export default async function playerAnimations(k: KAPLAYCtx) {
   await Promise.all([
     k.loadSprite("hero", "./hero.png", playerAnimConfig),
     k.loadSprite("princess", "./princess.png", playerAnimConfig),
+    k.loadSprite("bear-mask-boy", "./bear-mask-boy.png", playerAnimConfig),
+    k.loadSprite("girl", "./girl.png", playerAnimConfig),
+    k.loadSprite("person", "./person.png", playerAnimConfig),
+    k.loadSprite("witch", "./witch.png", playerAnimConfig),
   ]);
 }

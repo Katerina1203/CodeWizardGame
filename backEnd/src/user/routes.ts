@@ -209,7 +209,7 @@ userRoutes.put('/character', async (c) => {
   const { character } = body
 
   // Validate character value
-  const validCharacters = ['hero', 'princess']
+  const validCharacters = ['hero', 'princess', 'bear-mask-boy', 'girl', 'person', 'witch']
   if (!character || !validCharacters.includes(character)) {
     return c.json({ 
       error: { 

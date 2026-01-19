@@ -406,6 +406,66 @@ function flatten(arr) {
           },
         ],
       },
+      {
+        id: 'bear-mask-boy',
+        name: 'Bear Mask Boy',
+        sprite: 'bear-mask-boy',
+        description: 'A mysterious boy wearing a bear mask.',
+        dialogJson: [
+          {
+            text: '...',
+            options: [
+              { text: 'Hello?', action: 'greet' },
+              { text: 'Got any quests?', action: 'quest' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'girl',
+        name: 'Girl',
+        sprite: 'girl',
+        description: 'A young girl exploring the world.',
+        dialogJson: [
+          {
+            text: 'Hi there!',
+            options: [
+              { text: 'Hello!', action: 'greet' },
+              { text: 'Do you have a quest for me?', action: 'quest' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'person',
+        name: 'Person',
+        sprite: 'person',
+        description: 'A regular person.',
+        dialogJson: [
+          {
+            text: 'Hello.',
+            options: [
+              { text: 'Hi.', action: 'greet' },
+              { text: 'Are you a quest giver?', action: 'quest' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'witch',
+        name: 'Witch',
+        sprite: 'witch',
+        description: 'A witch with a pointy hat.',
+        dialogJson: [
+          {
+            text: 'Hehehe...',
+            options: [
+              { text: 'What are you laughing at?', action: 'greet' },
+              { text: 'I seek a quest!', action: 'quest' },
+            ],
+          },
+        ],
+      },
     ])
     .onConflictDoNothing()
 
@@ -770,7 +830,7 @@ function flatten(arr) {
             text: 'A VARIABLE is like a magical box that stores a value. Look at this example:',
             codeExample: `// Variables store values
 let health = 100;
-let playerName = "Hero";
+let playerName = "Wizard";
 let isAlive = true;
 
 // You can change them later
@@ -786,7 +846,7 @@ console.log(health); // 90`,
             text: 'See? We created a box called "health" with 100 inside. Then we subtracted 10!',
             codeExample: `// Variables store values
 let health = 100;
-let playerName = "Hero";
+let playerName = "Wizard";
 let isAlive = true;
 
 // You can change them later
@@ -807,7 +867,7 @@ function greet(name) {
 
 // Call it with different inputs
 greet("Ada");    // "Hello, Ada!"
-greet("Hero");   // "Hello, Hero!"`,
+greet("Wizard");   // "Hello, Hero!"`,
             codeLanguage: 'javascript',
             highlightLines: [2, 3, 4], // Highlight the function definition
           },
@@ -823,7 +883,7 @@ function greet(name) {
 
 // Call it with different inputs
 greet("Ada");    // "Hello, Ada!"
-greet("Hero");   // "Hello, Hero!"`,
+greet("Wizard");   // "Hello, Hero!"`,
             codeLanguage: 'javascript',
             highlightLines: [7, 8], // Highlight the function calls
           },

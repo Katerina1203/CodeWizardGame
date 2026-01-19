@@ -5,6 +5,24 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { logout } from '@/lib/auth';
+import {
+  Gamepad2,
+  Sparkles,
+  Sword,
+  Shield,
+  Crown,
+  Trophy,
+  Map,
+  User,
+  Home,
+  LogOut,
+  Play,
+  Lock,
+  Unlock,
+  Check,
+  ChevronRight,
+  BarChart3,
+} from 'lucide-react';
 import { initGame, type GameCleanup } from '@/game/main';
 import {
   store,
@@ -21,6 +39,7 @@ import {
   activeCinematicAtom,
   cinematicQueueAtom,
   isCinematicPlayingAtom,
+  isAdminAtom,
   type Level,
 } from '@/store';
 import { TextBox } from '@/components/GameElements/TextBox';
@@ -31,6 +50,7 @@ import { fetchGameInit, fetchLevelById, enterLevel, fetchPendingCinematics, fetc
 export default function GamePage() {
   const gameCleanupRef = useRef<GameCleanup | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const [showMenu, setShowMenu] = useState(false);
   const [showLevelSelect, setShowLevelSelect] = useState(false);
   const navigate = useNavigate();
@@ -44,6 +64,46 @@ export default function GamePage() {
   const setActiveCinematic = useSetAtom(activeCinematicAtom);
   const setCinematicQueue = useSetAtom(cinematicQueueAtom);
   const [cinematicsChecked, setCinematicsChecked] = useState(false);
+  const isAdmin = useAtomValue(isAdminAtom);
+
+  // Set up game mode (fixed dimensions, scaling)
+  useEffect(() => {
+    // Add game-mode class to body
+    document.body.classList.add('game-mode');
+
+    // Set up ResizeObserver for scaling
+    const root = document.getElementById('root');
+    if (root?.parentElement) {
+      resizeObserverRef.current = new ResizeObserver(() => {
+        document.documentElement.style.setProperty(
+          '--scale',
+          Math.min(
+            (root.parentElement?.offsetWidth ?? 0) / root.offsetWidth,
+            (root.parentElement?.offsetHeight ?? 0) / root.offsetHeight,
+          ).toString()
+        );
+      });
+      resizeObserverRef.current.observe(root.parentElement);
+
+      // Trigger initial scale calculation
+      document.documentElement.style.setProperty(
+        '--scale',
+        Math.min(
+          (root.parentElement.offsetWidth) / root.offsetWidth,
+          (root.parentElement.offsetHeight) / root.offsetHeight,
+        ).toString()
+      );
+    }
+
+    // Cleanup
+    return () => {
+      document.body.classList.remove('game-mode');
+      if (resizeObserverRef.current) {
+        resizeObserverRef.current.disconnect();
+        resizeObserverRef.current = null;
+      }
+    };
+  }, []);
 
   // Fetch game init data (NPCs, quests, user stats, level)
   const { data: gameData, isSuccess: gameDataLoaded, isError: gameDataError, refetch: refetchGameData } = useQuery({
@@ -366,27 +426,37 @@ export default function GamePage() {
 
   const getLevelStatusIcon = (status: string) => {
     switch (status) {
-      case 'completed': return '✅';
-      case 'in_progress': return '🎮';
-      case 'unlocked': return '🔓';
-      case 'locked': return '🔒';
-      default: return '❓';
+      case 'completed': return <Check className="w-4 h-4 text-primary" />;
+      case 'in_progress': return <Gamepad2 className="w-4 h-4 text-primary" />;
+      case 'unlocked': return <Unlock className="w-4 h-4 text-primary/70" />;
+      case 'locked': return <Lock className="w-4 h-4 text-muted-foreground" />;
+      default: return <Sparkles className="w-4 h-4 text-muted-foreground" />;
     }
   };
 
   return (
     <>
-      {/* Level indicator */}
+      {/* Level indicator HUD */}
       {currentLevel && (
-        <div 
-          className="fixed top-4 left-4 z-40 bg-gray-900/80 px-4 py-2 rounded-lg border border-gray-700 cursor-pointer hover:bg-gray-800/80 transition-colors"
+        <div
+          className="fixed top-4 left-4 z-40 pixel-border bg-card/90 backdrop-blur-sm px-4 py-3 cursor-pointer hover:bg-card transition-colors group"
           onClick={() => setShowLevelSelect(true)}
         >
-          <div className="text-white font-medium">
-            Level {currentLevel.order}: {currentLevel.name}
-          </div>
-          <div className="text-gray-400 text-sm">
-            {currentLevel.questsCompleted}/{currentLevel.totalQuests} quests
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-primary/20 pixel-corners flex items-center justify-center">
+              <Map className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <div className="text-primary font-pixel text-sm flex items-center gap-2">
+                LVL {currentLevel.order}
+                <span className="text-foreground font-pixel text-xs">{currentLevel.name}</span>
+              </div>
+              <div className="text-muted-foreground text-xs flex items-center gap-1">
+                <Sword className="w-3 h-3" />
+                {currentLevel.questsCompleted}/{currentLevel.totalQuests} quests
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-primary/50 group-hover:text-primary transition-colors" />
           </div>
         </div>
       )}
@@ -398,179 +468,248 @@ export default function GamePage() {
 
       {/* Level Select Dialog */}
       <Dialog open={showLevelSelect} onOpenChange={setShowLevelSelect}>
-        <DialogContent className="bg-gray-800 border-gray-700 text-white max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-2xl">Select Level</DialogTitle>
-            <DialogDescription className="text-gray-400">
-              Choose a level to play
+        <DialogContent className="bg-card border-2 border-primary text-foreground max-w-md p-0 overflow-hidden">
+          {/* Inner border effect */}
+          <div className="absolute inset-2 border border-primary/30 pointer-events-none z-10" />
+
+          <DialogHeader className="p-6 pb-4 text-center relative z-20">
+            <div className="flex justify-center mb-3">
+              <div className="w-12 h-12 bg-primary/20 pixel-corners flex items-center justify-center">
+                <Map className="w-6 h-6 text-primary" />
+              </div>
+            </div>
+            <DialogTitle className="text-2xl font-pixel text-primary">SELECT LEVEL</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-sm">
+              Choose your battlefield
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2 py-4 max-h-80 overflow-y-auto">
+          <div className="space-y-2 px-6 pb-6 max-h-80 overflow-y-auto relative z-20">
             {allLevels.map((level) => {
               const isCurrent = level.id === currentLevel?.id;
               const isLocked = level.status === 'locked';
 
               return (
-                <Button
+                <button
                   key={level.id}
                   onClick={() => !isLocked && !isCurrent && handleLevelSelect(level.id)}
                   disabled={isLocked}
-                  variant="ghost"
-                  className={`w-full justify-start relative
+                  className={`w-full flex items-center gap-3 p-3 transition-all
                     !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none
                     ${isLocked
-                      ? 'bg-gray-700/50 opacity-50 cursor-not-allowed text-gray-500'
+                      ? 'bg-background/30 opacity-50 cursor-not-allowed'
                       : isCurrent
-                        ? 'bg-green-600/20 !border-2 !border-green-500 cursor-default hover:bg-green-600/20'
-                        : 'bg-gray-700 hover:bg-gray-600 border-0'
+                        ? 'pixel-border bg-primary/20 cursor-default'
+                        : 'pixel-border bg-background/50 hover:bg-background/80 hover:border-primary'
                     }`}
                 >
-                  <span className="mr-2">{getLevelStatusIcon(level.status)}</span>
+                  <span className="w-8 h-8 bg-primary/20 pixel-corners flex items-center justify-center shrink-0">
+                    {getLevelStatusIcon(level.status)}
+                  </span>
                   <span className="flex-1 text-left">
-                    Level {level.order}: {level.name}
+                    <span className="font-pixel text-xs text-primary">LVL {level.order}</span>
+                    <span className="block text-sm text-foreground">{level.name}</span>
                   </span>
                   {isCurrent ? (
-                    <span className="text-green-400 text-xs font-semibold px-2 py-0.5 bg-green-500/20 rounded">
-                      Playing
+                    <span className="text-primary text-xs font-pixel px-2 py-1 bg-primary/20 pixel-corners">
+                      PLAYING
                     </span>
                   ) : (
-                    <span className="text-gray-400 text-sm">
+                    <span className="text-muted-foreground text-xs">
                       {level.questsCompleted}/{level.totalQuests}
                     </span>
                   )}
-                </Button>
+                </button>
               );
             })}
+          </div>
+
+          {/* Bottom decorative icons */}
+          <div className="flex justify-center gap-6 py-4 border-t border-primary/20 relative z-20">
+            <Sword className="w-4 h-4 text-primary/40" />
+            <Shield className="w-4 h-4 text-primary/40" />
+            <Crown className="w-4 h-4 text-primary/40" />
           </div>
         </DialogContent>
       </Dialog>
 
       {/* Level Complete Modal */}
       <Dialog open={showLevelCompleteModal} onOpenChange={(open) => !open && handleStayOnLevel()}>
-        <DialogContent className="bg-gradient-to-b from-gray-800 to-gray-900 border-2 border-yellow-500/50 text-white max-w-md">
-          <DialogHeader className="text-center">
-            <div className="text-6xl mb-4 animate-bounce">🎉</div>
-            <DialogTitle className="text-3xl text-yellow-400 font-bold">
-              Level Complete!
+        <DialogContent className="bg-card border-2 border-primary text-foreground max-w-md p-0 overflow-hidden">
+          {/* Inner border effect */}
+          <div className="absolute inset-2 border border-primary/30 pointer-events-none z-10" />
+
+          <DialogHeader className="p-6 pb-4 text-center relative z-20">
+            <div className="flex justify-center mb-3">
+              <div className="w-16 h-16 bg-primary/20 pixel-corners flex items-center justify-center animate-float">
+                <Trophy className="w-8 h-8 text-primary" />
+              </div>
+            </div>
+            <DialogTitle className="text-3xl font-pixel text-primary pixel-glow">
+              LEVEL COMPLETE!
             </DialogTitle>
-            <DialogDescription className="text-gray-300 text-lg mt-2">
-              You've completed <span className="text-white font-semibold">{completedLevelInfo?.levelName}</span>
+            <DialogDescription className="text-muted-foreground mt-2">
+              You've conquered <span className="text-primary font-pixel">{completedLevelInfo?.levelName}</span>
             </DialogDescription>
           </DialogHeader>
 
-          <div className="py-6 text-center space-y-4">
+          <div className="px-6 pb-6 text-center space-y-4 relative z-20">
             {completedLevelInfo?.xpBonus && completedLevelInfo.xpBonus > 0 && (
-              <div className="bg-yellow-500/20 border border-yellow-500/50 rounded-lg p-4">
-                <div className="text-yellow-400 text-2xl font-bold">
+              <div className="pixel-border bg-primary/10 p-4">
+                <div className="text-primary text-3xl font-pixel">
                   +{completedLevelInfo.xpBonus} XP
                 </div>
-                <div className="text-yellow-300/80 text-sm">Level Completion Bonus</div>
+                <div className="text-muted-foreground text-xs">Level Completion Bonus</div>
               </div>
             )}
 
             {completedLevelInfo?.nextLevelId ? (
-              <div className="text-gray-300">
+              <div className="text-muted-foreground text-sm">
                 Ready for the next challenge?
               </div>
             ) : (
-              <div className="text-green-400 font-semibold">
-                🏆 Congratulations! You've completed all levels!
+              <div className="text-primary font-pixel flex items-center justify-center gap-2">
+                <Crown className="w-5 h-5" />
+                All levels completed!
               </div>
             )}
           </div>
 
-          <DialogFooter className="flex flex-col gap-2 sm:flex-col">
+          <div className="px-6 pb-6 space-y-3 relative z-20">
             {completedLevelInfo?.nextLevelId && (
               <Button
                 onClick={handleProceedToNextLevel}
-                className="w-full bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-black font-bold text-lg py-6"
+                className="w-full bg-primary hover:bg-primary/80 text-primary-foreground font-pixel h-12 pixel-border"
               >
-                🚀 Continue to Next Level
+                <ChevronRight className="w-5 h-5 mr-2" />
+                NEXT LEVEL
               </Button>
             )}
             <Button
               onClick={handleStayOnLevel}
               variant="outline"
-              className="w-full bg-gray-700/50 hover:bg-gray-600/50 border-gray-600"
+              className="w-full pixel-border bg-transparent hover:bg-secondary border-primary text-foreground font-pixel h-10"
             >
-              Stay on this Level
+              Stay Here
             </Button>
-          </DialogFooter>
+          </div>
+
+          {/* Bottom decorative icons */}
+          <div className="flex justify-center gap-6 py-4 border-t border-primary/20 relative z-20">
+            <Sword className="w-4 h-4 text-primary/40" />
+            <Shield className="w-4 h-4 text-primary/40" />
+            <Crown className="w-4 h-4 text-primary/40" />
+          </div>
         </DialogContent>
       </Dialog>
 
       {/* Game Menu Dialog */}
       <Dialog open={showMenu} onOpenChange={setShowMenu}>
-        <DialogContent className="bg-gray-800 border-gray-700 text-white">
-          <DialogHeader>
-            <DialogTitle className="text-2xl">Game Menu</DialogTitle>
-            <DialogDescription className="text-gray-400">
-              Take a break or manage your game
+        <DialogContent className="bg-card border-2 border-primary text-foreground max-w-sm p-0 overflow-hidden">
+          {/* Inner border effect */}
+          <div className="absolute inset-2 border border-primary/30 pointer-events-none z-10" />
+
+          <DialogHeader className="p-6 pb-4 text-center relative z-20">
+            <div className="flex justify-center mb-3">
+              <div className="w-12 h-12 bg-primary/20 pixel-corners flex items-center justify-center">
+                <Gamepad2 className="w-6 h-6 text-primary" />
+              </div>
+            </div>
+            <DialogTitle className="text-2xl font-pixel text-primary">PAUSED</DialogTitle>
+            <DialogDescription className="text-muted-foreground text-sm">
+              Take a break, wizard
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 py-4">
-            <Button
+          <div className="space-y-2 px-6 pb-4 relative z-20">
+            <button
               onClick={() => setShowMenu(false)}
-              className="w-full bg-blue-600 hover:bg-blue-700 !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
+              className="w-full flex items-center gap-3 p-3 pixel-border bg-primary hover:bg-primary/80 text-primary-foreground transition-all
+                !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
             >
-              Resume Game
-            </Button>
+              <Play className="w-5 h-5" />
+              <span className="font-pixel text-sm">RESUME</span>
+            </button>
 
-            <Button
+            <button
               onClick={() => {
                 setShowMenu(false);
                 setShowLevelSelect(true);
               }}
-              className="w-full bg-purple-600 hover:bg-purple-700 !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
+              className="w-full flex items-center gap-3 p-3 pixel-border bg-background/50 hover:bg-background/80 text-foreground transition-all
+                !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
             >
-              Select Level
-            </Button>
+              <Map className="w-5 h-5 text-primary" />
+              <span className="font-pixel text-sm">SELECT LEVEL</span>
+            </button>
 
-            <Button
+            <button
               onClick={() => {
                 setShowMenu(false);
                 navigate('/stats');
               }}
-              className="w-full bg-gray-700 hover:bg-gray-600 !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
-              variant="outline"
+              className="w-full flex items-center gap-3 p-3 pixel-border bg-background/50 hover:bg-background/80 text-foreground transition-all
+                !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
             >
-              View Stats
-            </Button>
+              <BarChart3 className="w-5 h-5 text-primary" />
+              <span className="font-pixel text-sm">STATS</span>
+            </button>
 
-            <Button
+            <button
               onClick={() => {
                 setShowMenu(false);
                 navigate('/account');
               }}
-              className="w-full bg-gray-700 hover:bg-gray-600 !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
-              variant="outline"
+              className="w-full flex items-center gap-3 p-3 pixel-border bg-background/50 hover:bg-background/80 text-foreground transition-all
+                !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
             >
-              Account Settings
-            </Button>
+              <User className="w-5 h-5 text-primary" />
+              <span className="font-pixel text-sm">ACCOUNT</span>
+            </button>
 
-            <Button
+            <button
               onClick={() => {
                 setShowMenu(false);
                 navigate('/');
               }}
-              className="w-full bg-gray-700 hover:bg-gray-600 !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
-              variant="outline"
+              className="w-full flex items-center gap-3 p-3 pixel-border bg-background/50 hover:bg-background/80 text-foreground transition-all
+                !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
             >
-              Main Menu
-            </Button>
+              <Home className="w-5 h-5 text-primary" />
+              <span className="font-pixel text-sm">MAIN MENU</span>
+            </button>
+            {isAdmin && (
+              <button
+                onClick={() => {
+                  setShowMenu(false);
+                  navigate('/admin');
+                }}
+                className="w-full flex items-center gap-3 p-3 pixel-border bg-background/50 hover:bg-background/80 text-foreground transition-all
+                  !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
+              >
+                <Crown className="w-5 h-5 text-primary" />
+                <span className="font-pixel text-sm">ADMIN</span>
+              </button>
+            )}
           </div>
 
-          <DialogFooter>
-            <Button
+          <div className="px-6 pb-6 relative z-20">
+            <button
               onClick={handleLogout}
-              className="w-full bg-red-600 hover:bg-red-700 !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
-              variant="destructive"
+              className="w-full flex items-center justify-center gap-3 p-3 pixel-border bg-destructive/20 hover:bg-destructive/30 text-destructive transition-all
+                !outline-none !ring-0 focus:!ring-0 focus:!outline-none focus-visible:!ring-0 focus-visible:!outline-none"
             >
-              Logout
-            </Button>
-          </DialogFooter>
+              <LogOut className="w-5 h-5" />
+              <span className="font-pixel text-sm">LOGOUT</span>
+            </button>
+          </div>
+
+          {/* Bottom decorative icons */}
+          <div className="flex justify-center gap-6 py-4 border-t border-primary/20 relative z-20">
+            <Sword className="w-4 h-4 text-primary/40" />
+            <Shield className="w-4 h-4 text-primary/40" />
+            <Crown className="w-4 h-4 text-primary/40" />
+          </div>
         </DialogContent>
       </Dialog>
     </>

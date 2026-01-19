@@ -4,8 +4,8 @@ import { z } from "zod";
 export const store = createStore();
 
 // Available character types
-export type CharacterType = "hero" | "princess";
-export const AVAILABLE_CHARACTERS: CharacterType[] = ["hero", "princess"];
+export type CharacterType = "hero" | "princess" | "bear-mask-boy" | "girl" | "person" | "witch";
+export const AVAILABLE_CHARACTERS: CharacterType[] = ["hero", "princess", "bear-mask-boy", "girl", "person", "witch"];
 
 // Auth schemas (matching Better Auth structure)
 export const userSchema = z.object({
@@ -14,7 +14,7 @@ export const userSchema = z.object({
   name: z.string().nullable().optional(),
   emailVerified: z.boolean().optional(),
   image: z.string().nullable().optional(),
-  character: z.enum(["hero", "princess"]).optional().default("hero"),
+  character: z.enum(["hero", "princess", "bear-mask-boy", "girl", "person", "witch"]).optional().default("hero"),
   isAdmin: z.boolean().optional().default(false),
   createdAt: z.date().or(z.string()),
   updatedAt: z.date().or(z.string()),
